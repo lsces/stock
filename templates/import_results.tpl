@@ -8,9 +8,9 @@
 			<div class="bitnav">
 				<ul class="pagination">
 					<li class="bitnav-picker">
-						<form method="post" enctype="multipart/form-data" id="kitlockerUploadForm">
+						{form id="kitlockerUploadForm" enctype="multipart/form-data" action="{$smarty.server.REQUEST_URI|escape}"}
 							<input type="file" name="html_file" accept=".html,.htm,text/html" />
-						</form>
+						{/form}
 					</li>
 					<li class="bitnav-gap"><button type="submit" form="kitlockerUploadForm">{tr}Upload &amp; Run{/tr}</button></li>
 				</ul>
