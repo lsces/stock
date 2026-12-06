@@ -1,5 +1,7 @@
 <?php
 /**
+ * Lists stock components (3 by default), those of the assembly being viewed when there is one.
+ *
  * @package stock
  * @subpackage modules
  */
