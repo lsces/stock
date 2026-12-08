@@ -13,7 +13,7 @@ $gBitInstaller->registerPackageUpgrade(
 		'version'     => '5.0.2',
 		'description' => 'Drop stock_assembly_map - a leftover fisheye-gallery-hierarchy table '
 			.'from stock\'s original port that was never actually populated (confirmed 0 rows '
-			.'against 122 real assemblies / months of live merg.rdm1.uk data). The real BOM/'
+			.'against a long-running live site). The real BOM/'
 			.'component-quantity relationship has always lived in liberty_xref (x_group=\'quantity\', '
 			.'items SGL/PRT/PCK/SHT/VOL on the assembly, xref=component content_id) - that\'s the '
 			.'only place assembly/component membership is stored now. All PHP code that referenced '

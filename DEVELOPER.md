@@ -226,7 +226,7 @@ this from the start.
 Kitlocker-specific xref items (`role_id 3`, `x_group='kitlocker'`), defined in
 `admin/schema_inc.php`, set on both `StockAssembly` and `StockComponent`:
 - `KLID` — Kitlocker ID code (e.g. `36A`) — the match key against the live site's exports
-- `KLPR` — Kitlocker Price (currently unused/empty in `merg` — don't confuse with KLID)
+- `KLPR` — Kitlocker Price (currently unused — don't confuse with KLID)
 - `KL3M` — 3-month sales count
 - `KLSGL` — current stock count
 - `KLG01`–`KLG99` — group tag (`stgrp` group), one per product section; name↔number map
