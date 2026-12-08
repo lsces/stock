@@ -29,6 +29,9 @@ global $gBitSystem, $gBitSmarty, $gBitDb;
 
 $gBitSystem->verifyPackage( 'stock' );
 $gBitSystem->verifyPermission( 'p_stock_admin' );
+if( !STOCK_HAS_KITLOCKER ) {
+	$gBitSystem->fatalError( \Bitweaver\KernelTools::tra( 'This site has no Kitlocker.' ) );
+}
 
 require_once __DIR__.'/ImportKitlockerStockPredict.php';
 

@@ -14,10 +14,9 @@
 					<div class="form-group">
 						<select name="ref_type" class="form-control input-sm">
 							<option value="">{tr}All types{/tr}</option>
-							<option value="REQN"{if $filterType eq 'REQN'} selected="selected"{/if}>{tr}Requisition (out){/tr}</option>
-							<option value="PBLD"{if $filterType eq 'PBLD'} selected="selected"{/if}>{tr}Prebuild (out){/tr}</option>
-							<option value="TRANS"{if $filterType eq 'TRANS'} selected="selected"{/if}>{tr}Transfer (in){/tr}</option>
-							<option value="ORDER"{if $filterType eq 'ORDER'} selected="selected"{/if}>{tr}Order (in){/tr}</option>
+							{foreach $refTypeOptions as $code => $label}
+								<option value="{$code}"{if $filterType eq $code} selected="selected"{/if}>{tr}{$label}{/tr} ({if in_array($code, $outTypes)}{tr}out{/tr}{else}{tr}in{/tr}{/if})</option>
+							{/foreach}
 						</select>
 					</div>
 					<div class="form-group">
@@ -63,9 +62,9 @@
 						<td>{$mov.ref_type|escape|default:'—'}</td>
 						{if $partContentId}
 							{if $partType eq 'assembly'}
-								<td class="text-right">{if $mov.ref_type eq 'REQN' or $mov.ref_type eq 'PBLD'}-{/if}{$mov.part_qty|string_format:"%.0f"}</td>
+								<td class="text-right">{if in_array($mov.ref_type, $outTypes)}-{/if}{$mov.part_qty|string_format:"%.0f"}</td>
 							{else}
-								<td class="text-right">{if $mov.ref_type eq 'REQN' or $mov.ref_type eq 'PBLD'}-{/if}{if $mov.part_qty_type eq 'PRT' && $partSize > 0}{math equation="q/p" q=$mov.part_qty p=$partSize format="%.2f"}{elseif $mov.part_qty_type eq 'SHT'}{$mov.part_qty|string_format:"%.2f"}{else}{$mov.part_qty|string_format:"%.0f"}{/if} {$mov.part_qty_type|escape}</td>
+								<td class="text-right">{if in_array($mov.ref_type, $outTypes)}-{/if}{if $mov.part_qty_type eq 'PRT' && $partSize > 0}{math equation="q/p" q=$mov.part_qty p=$partSize format="%.2f"}{elseif $mov.part_qty_type eq 'SHT'}{$mov.part_qty|string_format:"%.2f"}{else}{$mov.part_qty|string_format:"%.0f"}{/if} {$mov.part_qty_type|escape}</td>
 							{/if}
 						{/if}
 						<td>{if $mov.ref_start_date}{$mov.ref_start_date|bit_short_date}{else}—{/if}</td>

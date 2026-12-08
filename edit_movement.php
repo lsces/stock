@@ -38,7 +38,7 @@ $refTypes = $gBitDb->getAssoc(
 	 FROM `".BIT_DB_PREFIX."liberty_xref_item` xi
 	 JOIN `".BIT_DB_PREFIX."liberty_xref_group` xg ON xg.`x_group` = xi.`x_group` AND xg.`content_type_guid` = xi.`content_type_guid`
 	 WHERE xi.`content_type_guid` = '".STOCKMOVEMENT_CONTENT_TYPE_GUID."' AND xi.`x_group` = 'reference'
-	   AND xi.`item` IN ('ORDER','TRANS')
+	   AND xi.`item` IN (".StockMovement::sqlTypes( StockMovement::IN_TYPES ).")
 	 ORDER BY xi.`item`"
 );
 
@@ -57,7 +57,7 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 		if( !empty( $_REQUEST['movement_type'] ) && isset( $refTypes[$_REQUEST['movement_type']] ) ) {
 			$existingRef = $gBitDb->getRow(
 				"SELECT `xref_id` FROM `".BIT_DB_PREFIX."liberty_xref`
-				 WHERE `content_id`=? AND `item` IN ('REQN','TRANS','ORDER','PBLD') ORDER BY `xorder`",
+				 WHERE `content_id`=? AND `item` IN (".StockMovement::sqlTypes( StockMovement::REF_TYPES ).") ORDER BY `xorder`",
 				[ $gContent->mContentId ]
 			);
 			$refHash = [
@@ -77,7 +77,7 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 		// getUTCFromDisplayDate() conversion for a non-int value, so a formatted string here
 		// would double-convert it.
 		if( !empty( $_REQUEST['ordered_date'] ) && ($ts = parseMovementDate( $_REQUEST['ordered_date'] )) ) {
-			LibertyContent::upsertXrefByContentId( $gContent->mContentId, [ 'REQN', 'TRANS', 'ORDER', 'PBLD' ], [
+			LibertyContent::upsertXrefByContentId( $gContent->mContentId, StockMovement::REF_TYPES, [
 				'start_date' => $ts,
 			] );
 		}
@@ -220,7 +220,7 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 	die;
 
 } elseif( !empty( $_REQUEST['fConvertToRequisition'] ) && $gContent->isValid() ) {
-	// PBLD -> REQN: a prebuild delivered to the kitlocker becomes a requisition. Only
+	// PBLD -> REQN: a delivered prebuild becomes a requisition. Only
 	// changes the reference xref's item/xkey (RQ number replaces the prebuild name) —
 	// user_id is deliberately left untouched (stock-total implications not yet worked out).
 	$rqNumber = trim( $_REQUEST['rq_number'] ?? '' );
@@ -311,13 +311,13 @@ $gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contac
 $refType = $gContent->mInfo['ref_type'] ?? '';
 $isReqn  = $refType === 'REQN';
 $isPbld  = $refType === 'PBLD';
-$isBuild = in_array( $refType, [ 'REQN', 'PBLD' ] );
+$isBuild = in_array( $refType, StockMovement::OUT_TYPES );
 if( $isBuild ) {
 	$assembly      = new StockAssembly();
 	$asmHash       = [ 'show_empty' => true, 'sort_mode' => 'title_asc', 'max_records' => 1000 ];
 	$assemblyList  = $assembly->getList( $asmHash );
 	$component     = new StockComponent();
-	$compHash      = [ 'kitlocker_only' => true, 'sort_mode' => 'title_asc', 'max_records' => 1000 ];
+	$compHash      = [ 'kitlocker_only' => STOCK_HAS_KITLOCKER, 'sort_mode' => 'title_asc', 'max_records' => 1000 ];
 	$componentList = $component->getList( $compHash );
 	$itemList = array_merge( array_values( $assemblyList ), array_values( $componentList ) );
 	usort( $itemList, fn( $a, $b ) => strcasecmp( $a['title'], $b['title'] ) );

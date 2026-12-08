@@ -77,6 +77,6 @@ $gBitSmarty->assign( 'stgrp',          $stgrp );
 $gBitSmarty->assign( 'groupTitle',     $groupTitle );
 $gBitSmarty->assign( 'listInfo',       $listHash['listInfo'] );
 
-$pageTitle = $groupTitle ?: KernelTools::tra( 'Kitlocker' );
+$pageTitle = $groupTitle ?: KernelTools::tra( STOCK_HAS_KITLOCKER ? 'Kitlocker' : 'Stock Groups' );
 $gBitSystem->setBrowserTitle( $pageTitle );
 $gBitSystem->display( 'bitpackage:stock/list_kitlocker.tpl', null, [ 'display_mode' => 'list' ] );

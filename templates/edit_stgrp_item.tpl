@@ -4,7 +4,7 @@
 		<div class="floaticon">
 		</div>
 		<h1>{tr}Edit{/tr}: {$stgrpItem.cross_ref_title|escape}</h1>
-		<small><a href="{$smarty.const.STOCK_PKG_URL}view_kitlocker.php">&lsaquo; {tr}Kitlocker{/tr}</a></small>
+		<small><a href="{$smarty.const.STOCK_PKG_URL}view_kitlocker.php">&lsaquo; {if $smarty.const.STOCK_HAS_KITLOCKER}{tr}Kitlocker{/tr}{else}{tr}Stock Groups{/tr}{/if}</a></small>
 	</header>
 
 	<section class="body">

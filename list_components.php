@@ -23,7 +23,9 @@ if( !empty( $_REQUEST['find'] ) ) {
 }
 
 // Default on unless the filter form has been submitted (sentinel field present)
-if( !isset( $_REQUEST['hide_kitlocker'] ) && empty( $_REQUEST['filter_submitted'] ) ) {
+if( !STOCK_HAS_KITLOCKER ) {
+	$_REQUEST['hide_kitlocker'] = 0;
+} elseif( !isset( $_REQUEST['hide_kitlocker'] ) && empty( $_REQUEST['filter_submitted'] ) ) {
 	$_REQUEST['hide_kitlocker'] = 1;
 }
 

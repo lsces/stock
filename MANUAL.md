@@ -23,7 +23,7 @@ Stock appears in the main menu as a set of icons. What you see depends on your p
 
 | Icon / name | Takes you to |
 |---|---|
-| Kitlocker | The Kitlocker groups (see below) |
+| Stock Groups / Kitlocker | The stock groups (Business, Personal and any you add); on a Kitlocker site, its groups (see below) |
 | List Assemblies | Every kit |
 | Kit Elves | Each kitelf, with their kit and movement counts (needs permission to view contacts) |
 | List Components | Every component |
@@ -88,10 +88,13 @@ A movement is one event that changes stock. Open **List Movements** to see them.
 type and search by reference; the columns show the reference, the type, when it was ordered, when
 it was received, who created it and when.
 
-There are four types:
+A site offers the purchase types it has set up: normally **Business purchase** and **Personal purchase**,
+or **Order** on a site that uses that instead.
 
 | Type | Direction | What it is |
 |---|---|---|
+| **Business purchase** | In | Parts bought from a supplier for the business |
+| **Personal purchase** | In | Parts bought from a supplier for yourself |
 | **Order** | In | Parts ordered from a supplier |
 | **Transfer** | In | Parts received from another kitelf |
 | **Prebuild** | Out | A kit you have built from components and are holding |
@@ -150,6 +153,8 @@ filtering, and the page heading tells you whose list you are looking at. Use thi
 to see one person's work.
 
 ## Kitlocker
+
+The Kitlocker features, including Kit Elves, only appear on a site set up for a Kitlocker.
 
 The Kitlocker is the shop where finished kits are sold. Stock keeps a record of each Kitlocker item
 so its counts can be compared with yours.

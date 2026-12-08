@@ -66,6 +66,8 @@ $listHash['listInfo']['parameters'] = array_filter( [
 ] );
 $gBitSmarty->assign( 'listInfo',       $listHash['listInfo'] );
 $gBitSmarty->assign( 'movementList',   $movementList );
+$gBitSmarty->assign( 'refTypeOptions', StockMovement::getDefinedTypes() );
+$gBitSmarty->assign( 'outTypes',       StockMovement::OUT_TYPES );
 $gBitSmarty->assign( 'filterType',     $_REQUEST['ref_type'] ?? '' );
 $gBitSmarty->assign( 'partContentId',  $partContentId );
 $gBitSmarty->assign( 'partTitle',      $partTitle );
@@ -77,12 +79,12 @@ $gBitSmarty->assign( 'filterUserName', $filterUserName );
 $partQtyNet = null;
 if( $partContentId ) {
 	$partQtyNet = $gBitDb->getOne(
-		"SELECT SUM( CASE WHEN r.`item` IN ('REQN','PBLD')
+		"SELECT SUM( CASE WHEN r.`item` IN (".StockMovement::sqlTypes( StockMovement::OUT_TYPES ).")
 		                  THEN -CAST(x.`xkey` AS DOUBLE PRECISION)
 		                  ELSE  CAST(x.`xkey` AS DOUBLE PRECISION) END )
 		 FROM `".BIT_DB_PREFIX."liberty_xref` x
 		 JOIN `".BIT_DB_PREFIX."liberty_xref` r
-		      ON r.`content_id` = x.`content_id` AND r.`item` IN ('REQN','PBLD','TRANS','ORDER')
+		      ON r.`content_id` = x.`content_id` AND r.`item` IN (".StockMovement::sqlTypes( StockMovement::REF_TYPES ).")
 		 WHERE x.`xref` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL')",
 		[ $partContentId ]
 	);

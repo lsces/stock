@@ -15,6 +15,19 @@
 		{form ipackage="stock" ifile="add_order.php" method="post"}
 		<div class="form-horizontal">
 
+			{if $purchaseTypes|count > 1}
+			<div class="form-group">
+				{formlabel label="Movement Type"}
+				{forminput}
+					{foreach $purchaseTypes as $code => $label}
+						<label class="radio-inline">
+							<input type="radio" name="movement_type" value="{$code}"{if $purchaseType eq $code} checked="checked"{/if} /> {tr}{$label}{/tr}
+						</label>
+					{/foreach}
+				{/forminput}
+			</div>
+			{/if}
+
 			<div class="form-group">
 				{formlabel label="Supplier" for="ref_from"}
 				{forminput}

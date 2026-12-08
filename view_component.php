@@ -68,7 +68,7 @@ if( $gContent->isValid() ) {
 		"SELECT x.`item` AS qty_type,
 				SUM( CASE WHEN EXISTS (
 					SELECT 1 FROM `{$X}liberty_xref` r
-					WHERE r.`content_id` = x.`content_id` AND r.`item` IN ('TRANS','ORDER')
+					WHERE r.`content_id` = x.`content_id` AND r.`item` IN (".\Bitweaver\Stock\StockMovement::sqlTypes( \Bitweaver\Stock\StockMovement::IN_TYPES ).")
 				) THEN CAST(x.`xkey` AS DOUBLE PRECISION)
 				  ELSE -CAST(x.`xkey` AS DOUBLE PRECISION) END ) AS stock_level
 		 FROM `{$X}liberty_xref` x

@@ -11,11 +11,13 @@
 					<div class="form-group">
 						<input class="form-control input-sm" type="text" name="find" placeholder="{tr}Components{/tr}" value="{$smarty.request.find|escape}" />
 					</div>
+					{if $smarty.const.STOCK_HAS_KITLOCKER}
 					<div class="form-group">
 						<label class="checkbox-inline">
 							<input type="checkbox" name="hide_kitlocker" value="1"{if $hideKitlocker} checked="checked"{/if} /> {tr}Hide kitlocker{/tr}
 						</label>
 					</div>
+					{/if}
 					<button type="submit" class="btn btn-default btn-sm">{tr}Search{/tr}</button>
 				</div>
 			</form>

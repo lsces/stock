@@ -22,6 +22,12 @@ if( $gBitSystem->isPackageActive( 'stock' ) ) { // && $gBitUser->hasPermission( 
 
 	define ( 'STOCK_DEFAULT_THUMBNAIL_SIZE', 'large' );
 
+	// Kitlocker pages, menu entries and filters appear only where the site's own xref scheme defines the group
+	global $gBitDb;
+	define( 'STOCK_HAS_KITLOCKER', (bool)$gBitDb->getOne(
+		"SELECT COUNT(*) FROM `".BIT_DB_PREFIX."liberty_xref_group` WHERE `x_group` = 'kitlocker' AND `content_type_guid` = 'stock'"
+	) );
+
 	$menuHash = [
 		'package_name'  => STOCK_PKG_NAME,
 		'index_url'     => STOCK_PKG_URL.'index.php',

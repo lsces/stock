@@ -423,11 +423,12 @@ class StockAssembly extends StockBase {
 		$X = BIT_DB_PREFIX;
 		$in = implode( ',', array_fill( 0, count( $pAssemblyIds ), '?' ) );
 
+		$inTypes = StockMovement::sqlTypes( StockMovement::IN_TYPES );
 		$rows = $this->mDb->query(
 			"SELECT bom.`content_id` AS assembly_id, bom.`xref` AS component_id, comp.`title`, bom.`item` AS qty_type,
 					(SELECT SUM( CASE WHEN EXISTS (
 							SELECT 1 FROM `{$X}liberty_xref` r
-							WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ('TRANS','ORDER')
+							WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ($inTypes)
 						) THEN CAST(mx.`xkey` AS DOUBLE PRECISION)
 						  ELSE -CAST(mx.`xkey` AS DOUBLE PRECISION) END )
 					 FROM `{$X}liberty_xref` mx

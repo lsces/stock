@@ -22,6 +22,10 @@ if( !empty( $_REQUEST['fCancel'] ) ) {
 $errors   = [];
 $fromPost = false;
 
+// the purchase types this site defines: one is used as it is, several are offered as a choice
+$purchaseTypes = StockMovement::getDefinedTypes( StockMovement::PURCHASE_TYPES );
+$purchaseType  = isset( $purchaseTypes[$_POST['movement_type'] ?? ''] ) ? $_POST['movement_type'] : array_key_first( $purchaseTypes );
+
 if( !empty( $_POST['fCreate'] ) ) {
 	$fromPost        = true;
 	$refKey          = trim( $_POST['ref_key'] ?? '' );
@@ -32,7 +36,9 @@ if( !empty( $_POST['fCreate'] ) ) {
 	$qtysPost        = (array)( $_POST['qty'] ?? [] );
 	$orderedDatePost = trim( $_POST['ordered_date'] ?? '' );
 
-	if( $refKey === '' ) {
+	if( !$purchaseType ) {
+		$errors[] = KernelTools::tra( 'No purchase movement type is defined for this site.' );
+	} elseif( $refKey === '' ) {
 		$errors[] = KernelTools::tra( 'Please enter an order reference.' );
 	} elseif( !array_filter( $componentIds ) ) {
 		$errors[] = KernelTools::tra( 'No lines to order.' );
@@ -45,7 +51,7 @@ if( !empty( $_POST['fCreate'] ) ) {
 		if( $movement->store( $paramHash ) ) {
 			$refHash = [
 				'content_id' => $movement->mContentId,
-				'item'       => 'ORDER',
+				'item'       => $purchaseType,
 				'xkey'       => $refKey,
 				'fAddXref'   => 1,
 			];
@@ -129,6 +135,7 @@ if( $fromPost ) {
 	                     ? (float)$_REQUEST['kit_count'] : 1;
 	$find              = trim( $_REQUEST['find'] ?? '' );
 
+	$inTypes  = StockMovement::sqlTypes( StockMovement::IN_TYPES );
 	$X        = BIT_DB_PREFIX;
 	$bindVars = [];
 
@@ -148,7 +155,7 @@ if( $fromPost ) {
 						 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PCK') AS pack_size,
 						(SELECT SUM( CASE WHEN EXISTS (
 								SELECT 1 FROM `{$X}liberty_xref` r
-								WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ('TRANS','ORDER')
+								WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ($inTypes)
 							) THEN CAST(mx.`xkey` AS DOUBLE PRECISION)
 							  ELSE -CAST(mx.`xkey` AS DOUBLE PRECISION) END )
 						 FROM `{$X}liberty_xref` mx
@@ -183,7 +190,7 @@ if( $fromPost ) {
 						 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PCK') AS pack_size,
 						SUM( CASE WHEN EXISTS (
 							SELECT 1 FROM `{$X}liberty_xref` r
-							WHERE r.`content_id` = x.`content_id` AND r.`item` IN ('TRANS','ORDER')
+							WHERE r.`content_id` = x.`content_id` AND r.`item` IN ($inTypes)
 						) THEN CAST(x.`xkey` AS DOUBLE PRECISION)
 						  ELSE -CAST(x.`xkey` AS DOUBLE PRECISION) END ) AS stock_level
 				FROM `{$X}liberty_content` lc
@@ -246,4 +253,6 @@ $gBitSmarty->assign( 'orderedDateVal',   $orderedDateVal );
 $gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php' );
 $gBitSmarty->assign( 'errors',           $errors );
 
+$gBitSmarty->assign( 'purchaseTypes', $purchaseTypes );
+$gBitSmarty->assign( 'purchaseType',  $purchaseType );
 $gBitSystem->display( 'bitpackage:stock/add_order.tpl', KernelTools::tra( 'Create Order' ), [ 'display_mode' => 'edit' ] );

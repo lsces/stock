@@ -29,6 +29,9 @@ global $gBitSystem, $gBitDb;
 
 $gBitSystem->verifyPackage( 'stock' );
 $gBitSystem->verifyPermission( 'p_stock_admin' );
+if( !STOCK_HAS_KITLOCKER ) {
+	$gBitSystem->fatalError( \Bitweaver\KernelTools::tra( 'This site has no Kitlocker.' ) );
+}
 
 const RAPID_SUPPLIER_ID = 109;
 

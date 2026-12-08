@@ -31,7 +31,8 @@ if( $filterUserId ) {
 	$filterUserName = $uRow['real_name'] ?: $uRow['login'] ?: '';
 }
 
-$X = BIT_DB_PREFIX;
+$inTypes  = StockMovement::sqlTypes( StockMovement::IN_TYPES );
+	$X = BIT_DB_PREFIX;
 
 $listHash = $_REQUEST;
 if( !$assemblyContentId ) {
@@ -74,7 +75,7 @@ if( $assemblyContentId ) {
 					   AND pk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS part_size,
 					(SELECT SUM( CASE WHEN EXISTS (
 							SELECT 1 FROM `{$X}liberty_xref` r
-							WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ('TRANS','ORDER')
+							WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ($inTypes)
 						) THEN CAST(mx.`xkey` AS DOUBLE PRECISION)
 						  ELSE -CAST(mx.`xkey` AS DOUBLE PRECISION) END )
 					 FROM `{$X}liberty_xref` mx
@@ -119,7 +120,7 @@ if( $assemblyContentId ) {
 					   AND pk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS part_size,
 					SUM( CASE WHEN EXISTS (
 						SELECT 1 FROM `{$X}liberty_xref` r
-						WHERE r.`content_id` = x.`content_id` AND r.`item` IN ('TRANS','ORDER')
+						WHERE r.`content_id` = x.`content_id` AND r.`item` IN ($inTypes)
 					) THEN CAST(x.`xkey` AS DOUBLE PRECISION)
 					  ELSE -CAST(x.`xkey` AS DOUBLE PRECISION) END ) AS stock_level
 			FROM `{$X}liberty_content` lc

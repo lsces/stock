@@ -3,7 +3,7 @@
 	<header>
 		<div class="floaticon">
 		</div>
-		<h1>{tr}Kitlocker{/tr}</h1>
+		<h1>{if $smarty.const.STOCK_HAS_KITLOCKER}{tr}Kitlocker{/tr}{else}{tr}Stock Groups{/tr}{/if}</h1>
 	</header>
 
 	<section class="body">
@@ -28,7 +28,7 @@
 				</div>
 			</div>
 			{foreachelse}
-			<div class="col-xs-12"><p class="norecords">{tr}No kitlocker groups defined.{/tr}</p></div>
+			<div class="col-xs-12"><p class="norecords">{tr}No stock groups defined.{/tr}</p></div>
 			{/foreach}
 		</div>
 	</section>

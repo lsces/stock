@@ -27,6 +27,40 @@ class StockMovement extends LibertyContent {
 	 * @param int|null $pMovementId  Legacy param — use $pContentId instead.
 	 * @param int|null $pContentId   liberty_content.content_id to load.
 	 */
+	/**
+	 * Reference item codes by direction, and their labels. A site offers whichever of these its
+	 * liberty_xref_item rows define; anything counting stock must use these lists.
+	 */
+	public const IN_TYPES  = [ 'BPURCH', 'PPURCH', 'ORDER', 'TRANS' ];
+	public const OUT_TYPES = [ 'REQN', 'PBLD' ];
+	public const REF_TYPES = [ ...self::IN_TYPES, ...self::OUT_TYPES ];
+	/** inbound types that are a purchase from a supplier */
+	public const PURCHASE_TYPES = [ 'BPURCH', 'PPURCH', 'ORDER' ];
+	public const TYPE_LABELS = [
+		'REQN'   => 'Requisition',
+		'PBLD'   => 'Prebuild',
+		'TRANS'  => 'Transfer',
+		'ORDER'  => 'Order',
+		'BPURCH' => 'Business purchase',
+		'PPURCH' => 'Personal purchase',
+	];
+
+	/** the codes as a quoted list for SQL IN (...); constants only, never request data */
+	public static function sqlTypes( array $pTypes ): string {
+		return "'".implode( "','", $pTypes )."'";
+	}
+
+	/** those of $pTypes that this site defines, as code => label, in $pTypes order */
+	public static function getDefinedTypes( array $pTypes = self::REF_TYPES ): array {
+		global $gBitDb;
+		$defined = $gBitDb->getCol(
+			"SELECT `item` FROM `".BIT_DB_PREFIX."liberty_xref_item`
+			 WHERE `content_type_guid` = ? AND `x_group` = 'reference'",
+			[ STOCKMOVEMENT_CONTENT_TYPE_GUID ]
+		);
+		return array_intersect_key( self::TYPE_LABELS, array_flip( array_intersect( $pTypes, $defined ) ) );
+	}
+
 	public function __construct( $pMovementId = null, $pContentId = null ) {
 		parent::__construct();
 		$this->mContentTypeGuid = STOCKMOVEMENT_CONTENT_TYPE_GUID;
@@ -98,31 +132,32 @@ class StockMovement extends LibertyContent {
 		$this->getServicesSql( 'content_load_sql_function', $selectSql, $joinSql, $whereSql, $bindVars, $this );
 
 		$X = BIT_DB_PREFIX;
+		$refTypes = self::sqlTypes( self::REF_TYPES );
 		$sql = "SELECT lc.* $selectSql
 					, uue.`login` AS `modifier_user`, uue.`real_name` AS `modifier_real_name`
 					, uuc.`login` AS `creator_user`,  uuc.`real_name` AS `creator_real_name`
 					, (SELECT FIRST 1 x.`start_date` FROM `{$X}liberty_xref` x
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_start_date
 					, (SELECT FIRST 1 xi.`cross_ref_title` FROM `{$X}liberty_xref` x
 					   JOIN `{$X}liberty_xref_item` xi ON xi.`item` = x.`item` AND xi.`content_type_guid` = 'stockmovement'
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_type_title
 					, (SELECT FIRST 1 x.`xref` FROM `{$X}liberty_xref` x
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_contact_id
 					, (SELECT FIRST 1 lc2.`title` FROM `{$X}liberty_xref` x
 					   JOIN `{$X}liberty_content` lc2 ON lc2.`content_id` = x.`xref`
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_contact_name
 					, (SELECT FIRST 1 x.`item` FROM `{$X}liberty_xref` x
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_type
 					, (SELECT FIRST 1 x.`xkey` FROM `{$X}liberty_xref` x
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_key
 					, (SELECT FIRST 1 x.`data` FROM `{$X}liberty_xref` x
-					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+					   WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 					   ORDER BY x.`xorder`) AS ref_from_data
 				FROM `".BIT_DB_PREFIX."liberty_content` lc
 					LEFT JOIN `".BIT_DB_PREFIX."users_users` uue ON uue.`user_id` = lc.`modifier_user_id`
@@ -223,12 +258,12 @@ class StockMovement extends LibertyContent {
 	/**
 	 * Infer movement direction from the reference xref item code.
 	 *
-	 * @return string  'O' (outbound/REQN) or 'I' (inbound/TRANS or ORDER).
+	 * @return string  'O' (outbound, OUT_TYPES), 'I' (inbound, IN_TYPES) or ''.
 	 */
 	public function getDirection(): string {
 		$refType = $this->mInfo['ref_type'] ?? null;
-		if( in_array( $refType, [ 'REQN', 'PBLD' ] ) )     return 'O';
-		if( in_array( $refType, [ 'TRANS', 'ORDER' ] ) )   return 'I';
+		if( in_array( $refType, self::OUT_TYPES ) ) return 'O';
+		if( in_array( $refType, self::IN_TYPES ) )  return 'I';
 		return '';
 	}
 
@@ -472,7 +507,7 @@ class StockMovement extends LibertyContent {
 
 		$whereSql = " AND lc.`content_type_guid` = '".STOCKMOVEMENT_CONTENT_TYPE_GUID."'";
 
-		if( !empty( $pListHash['ref_type'] ) && in_array( $pListHash['ref_type'], [ 'REQN', 'TRANS', 'ORDER', 'PBLD' ] ) ) {
+		if( !empty( $pListHash['ref_type'] ) && in_array( $pListHash['ref_type'], self::REF_TYPES ) ) {
 			$joinSql  .= " INNER JOIN `".BIT_DB_PREFIX."liberty_xref` xrf ON xrf.`content_id` = lc.`content_id` AND xrf.`item` = ?";
 			$bindVars[] = $pListHash['ref_type'];
 		}
@@ -538,16 +573,17 @@ class StockMovement extends LibertyContent {
 			$partQtySelect = ", CAST(NULL AS VARCHAR(4)) AS part_qty_type, CAST(NULL AS DOUBLE PRECISION) AS part_qty";
 		}
 
+		$refTypes = self::sqlTypes( self::REF_TYPES );
 		$query = "SELECT lc.`content_id`, lc.`title`, lc.`created`, lc.`last_modified`, lc.`event_time`,
 						lc.`user_id`, uu.`login`, uu.`real_name`,
 						(SELECT FIRST 1 x.`item` FROM `{$X}liberty_xref` x
-						 WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+						 WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 						 ORDER BY x.`xorder`) AS ref_type,
 						(SELECT FIRST 1 x.`xkey` FROM `{$X}liberty_xref` x
-						 WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+						 WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 						 ORDER BY x.`xorder`) AS ref_key,
 						(SELECT FIRST 1 x.`start_date` FROM `{$X}liberty_xref` x
-						 WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ('REQN','TRANS','ORDER','PBLD')
+						 WHERE x.`content_id` = lc.`content_id` AND x.`item` IN ($refTypes)
 						 ORDER BY x.`xorder`) AS ref_start_date
 						$partQtySelect
 						$selectSql
@@ -649,7 +685,7 @@ class StockMovement extends LibertyContent {
 				if( $ref !== '' ) {
 					$existingRow = $this->mDb->getRow(
 						"SELECT `xref_id`, `item` FROM `".BIT_DB_PREFIX."liberty_xref`
-						 WHERE `content_id` = ? AND `item` IN ('REQN','TRANS','ORDER','PBLD') ORDER BY `xorder`",
+						 WHERE `content_id` = ? AND `item` IN (".self::sqlTypes( self::REF_TYPES ).") ORDER BY `xorder`",
 						[ $this->mContentId ]
 					);
 					// Preserve existing type if already set; default to TRANS for new rows
@@ -666,7 +702,7 @@ class StockMovement extends LibertyContent {
 						$year = (int)$parts[2] < 100 ? 2000 + (int)$parts[2] : (int)$parts[2];
 						$ts   = mktime( 0, 0, 0, (int)$parts[1], (int)$parts[0], $year );
 						if( $ts ) {
-							LibertyContent::upsertXrefByContentId( $this->mContentId, [ 'REQN', 'TRANS', 'ORDER', 'PBLD' ], [
+							LibertyContent::upsertXrefByContentId( $this->mContentId, self::REF_TYPES, [
 								'start_date' => date( 'Y-m-d H:i:s', $ts ),
 							] );
 						}

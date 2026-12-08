@@ -28,7 +28,7 @@ $gBitSmarty->assign( 'gXrefInfo', $gContent->mXrefInfo );
 $refType = $gContent->mInfo['ref_type'] ?? '';
 $gBitSmarty->assign( 'isReqn',  $refType === 'REQN' );
 $gBitSmarty->assign( 'isPbld',  $refType === 'PBLD' );
-$gBitSmarty->assign( 'isBuild', in_array( $refType, [ 'REQN', 'PBLD' ] ) );
+$gBitSmarty->assign( 'isBuild', in_array( $refType, \Bitweaver\Stock\StockMovement::OUT_TYPES ) );
 $gBitSmarty->assign( 'refType', $refType );
 
 // One tab per real assembly on this movement — same per-assembly BOM breakdown as

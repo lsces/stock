@@ -22,6 +22,9 @@ require_once '../kernel/includes/setup_inc.php';
 
 $gBitSystem->verifyPackage( 'stock' );
 $gBitSystem->verifyPermission( 'p_contact_view' );
+if( !STOCK_HAS_KITLOCKER ) {
+	$gBitSystem->fatalError( \Bitweaver\KernelTools::tra( 'This site has no Kitlocker.' ) );
+}
 
 global $gBitSystem, $gBitSmarty, $gBitDb;
 

@@ -120,7 +120,7 @@
 							placeholder="{tr}RQ number{/tr}" maxlength="160" required="required" />
 						<button type="submit" class="btn btn-warning btn-sm">{tr}Convert{/tr}</button>
 					</div>
-					{formhelp note="One-way — turns this prebuild into a requisition (RQ) once it's been delivered to the kitlocker. The RQ number replaces the prebuild's name."}
+					{formhelp note="One-way — turns this prebuild into a requisition (RQ) once it's been delivered. The RQ number replaces the prebuild's name."}
 				{/form}
 			</div>
 			{/if}

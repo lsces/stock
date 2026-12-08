@@ -104,7 +104,7 @@ $asmHash      = [ 'show_empty' => true, 'sort_mode' => 'title_asc', 'max_records
 $assemblyList = $assembly->getList( $asmHash );
 
 $component     = new StockComponent();
-$compHash      = [ 'kitlocker_only' => true, 'sort_mode' => 'title_asc', 'max_records' => 1000 ];
+$compHash      = [ 'kitlocker_only' => STOCK_HAS_KITLOCKER, 'sort_mode' => 'title_asc', 'max_records' => 1000 ];
 $componentList = $component->getList( $compHash );
 
 $itemList = array_merge( array_values( $assemblyList ), array_values( $componentList ) );

@@ -24,7 +24,7 @@
 							<h3 class="panel-title">
 								<a href="{$gal.display_url|escape}">
 									{$gal.title|truncate|escape}<br />
-									<small class="text-muted">{tr}Kitlocker{/tr}: {$gal.klid|escape}</small>
+									{if $smarty.const.STOCK_HAS_KITLOCKER}<small class="text-muted">{tr}Kitlocker{/tr}: {$gal.klid|escape}</small>{/if}
 								</a>
 							</h3>
 						</div>
@@ -35,10 +35,12 @@
 						</div>
 						<div class="panel-footer">
 							<dl class="dl-horizontal small" style="margin-bottom:0">
+								{if $smarty.const.STOCK_HAS_KITLOCKER}
 								<dt>{tr}Kitlocker Stock{/tr}</dt>
 								<dd>{if $gal.klsgl ne ''}{$gal.klsgl|escape}{else}&mdash;{/if}</dd>
 								<dt>{tr}3 Month Sales{/tr}</dt>
 								<dd>{if $gal.kl3m ne ''}{$gal.kl3m|escape}{else}&mdash;{/if}</dd>
+								{/if}
 								{if $gal.prebuild_content_id}
 									{assign var=pbldUrl value="`$smarty.const.STOCK_PKG_URL`view_movement.php?content_id=`$gal.prebuild_content_id`"}
 									<dt><a href="{$pbldUrl}">{tr}Prebuilt{/tr}</a></dt>

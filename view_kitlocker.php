@@ -36,5 +36,5 @@ unset( $row );
 
 $gBitSmarty->assign( 'stgrpItems', $stgrpItems );
 
-$gBitSystem->setBrowserTitle( KernelTools::tra( 'Kitlocker' ) );
+$gBitSystem->setBrowserTitle( KernelTools::tra( STOCK_HAS_KITLOCKER ? 'Kitlocker' : 'Stock Groups' ) );
 $gBitSystem->display( 'bitpackage:stock/view_kitlocker.tpl', null, [ 'display_mode' => 'display' ] );

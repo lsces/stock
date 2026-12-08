@@ -58,7 +58,15 @@ Movement = pure `liberty_content` record (`content_type_guid='stockmovement'`). 
 - `REQN` = outbound (kit delivered to kitlocker)
 - `PBLD` = outbound (prebuild — assembly built from components, stays with kitelf)
 - `TRANS` = inbound from another elf
-- `ORDER` = inbound from supplier
+- `BPURCH` / `PPURCH` = inbound from supplier, business / personal purchase (package default)
+- `ORDER` = inbound from supplier, for a site that defines it instead (via its local scheme)
+
+The code lists are `StockMovement::IN_TYPES`, `OUT_TYPES`, `PURCHASE_TYPES` and `TYPE_LABELS`; use them, never a
+literal list. `getDefinedTypes()` returns those the site's `liberty_xref_item` rows define.
+
+**Kitlocker features** (Kit Elves, Kitlocker imports, the hide filter, ID/price columns, the Kitlocker-only
+component picker on build movements) follow `STOCK_HAS_KITLOCKER`: true when the site's scheme defines the
+`kitlocker` xref group. Without it the group gallery is titled Stock Groups.
 
 **PBLD workflow**: kitelf creates via `add_prebuild.php`. `edit_movement.php`'s
 `fConvertToRequisition` action (button only shown when `$isPbld`) converts PBLD → REQN on
