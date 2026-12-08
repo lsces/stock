@@ -131,10 +131,9 @@
 						{* 'reference' renders inline in the main form, not as a tab.
 						   'assembly'/'quantity' are superseded by the per-assembly BOM tabs
 						   below for build movements (REQN/PBLD) — the flat Items list only
-						   makes sense for ORDER/TRANS, which have no BOM to break out.
+						   makes sense for inbound types, which have no BOM to break out.
 						   'supplier'/'stgrp'/'kitlocker' are assembly/component catalogue
-						   metadata, shared package-wide via the dual-guid xref schema (see
-						   liberty/CLAUDE.md) — never relevant to a movement itself. A
+						   metadata, shared package-wide via the dual-guid xref schema — never relevant to a movement itself. A
 						   movement's own supplier/contact link is the 'reference' xref's
 						   ref_contact_id (the "From" field above), a completely separate
 						   thing from this package-level 'supplier' group. *}

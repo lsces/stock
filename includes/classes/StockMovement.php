@@ -437,7 +437,7 @@ class StockMovement extends LibertyContent {
 	 * original "Adjust" no-op bug for component entries.
 	 *
 	 * KNOWN LIMITATION: only handles item='SGL'. Fine today since every kitlocker component is
-	 * sold singly (see stock/CLAUDE.md); components using other quantity item types (PRT/SHT/
+	 * sold singly; components using other quantity item types (PRT/SHT/
 	 * VOL) aren't supported by this path — the same limitation fAddAssembly's component branch
 	 * already has.
 	 *

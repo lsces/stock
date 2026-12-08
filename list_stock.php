@@ -205,7 +205,7 @@ $assemblyListJson = json_encode( array_values( array_map(
 
 if( $showShortages && isset( $_REQUEST['format'] ) && $_REQUEST['format'] === 'csv' ) {
 	// Section label per component's supplier: the SCREF short code (matches
-	// importCsv()'s from(SCREF) column, see stock/CLAUDE.md) if the linked
+	// importCsv()'s from(SCREF) column) if the linked
 	// contact has one, else its title, else 'Unknown' for a #SUP that was
 	// never linked to a real contact. Resolved in one batch, not per-row.
 	$supplierCids = array_unique( array_filter( array_map(

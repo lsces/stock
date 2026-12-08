@@ -1,7 +1,6 @@
 # Stock Package — Developer Reference
 
-How the package actually works today. For the history of *why* — decisions, bugs found, wrong
-turns — see `CLAUDE.md`'s dated session log instead; this file only tracks current behaviour.
+How the package actually works today; this file only tracks current behaviour.
 
 See also: `liberty/MANUAL.md` for the xref machinery underpinning this package.
 
@@ -66,7 +65,7 @@ literal list. `getDefinedTypes()` returns those the site's `liberty_xref_item` r
 
 **Kitlocker features** (Kit Elves, Kitlocker imports, the hide filter, ID/price columns, the Kitlocker-only
 component picker on build movements) follow `STOCK_HAS_KITLOCKER`: true when the site's scheme defines the
-`kitlocker` xref group. Without it the group gallery is titled Stock Groups.
+`kitlocker` xref group. `xref_schemes/kitlocker.php` is the example add-on that defines it (not run by the installer). Without it the group gallery is titled Stock Groups.
 
 **PBLD workflow**: kitelf creates via `add_prebuild.php`. `edit_movement.php`'s
 `fConvertToRequisition` action (button only shown when `$isPbld`) converts PBLD → REQN on
