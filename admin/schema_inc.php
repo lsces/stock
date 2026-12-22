@@ -65,7 +65,7 @@ $gBitInstaller->registerContentObjects( STOCK_PKG_NAME, [
 
 // ### Requirements
 $gBitInstaller->registerRequirements( STOCK_PKG_NAME, [
-	'liberty' => [ 'min' => '5.0.0' ],
+	'liberty' => [ 'min' => '5.1.6' ],
 ] );
 
 // ### Xref seed data
@@ -143,10 +143,15 @@ $xrefItems[] = "INSERT INTO `{$X}liberty_xref_item` (`item`,`content_type_guid`,
 $xrefItems[] = "INSERT INTO `{$X}liberty_xref_item` (`item`,`content_type_guid`,`x_group`,`cross_ref_title`,`multiple`,`role_id`,`cross_ref_href`,`template`,`data`) VALUES ('SHT','stockmovement','quantity','Sheet',         1,3,'','bom',   NULL)";
 $xrefItems[] = "INSERT INTO `{$X}liberty_xref_item` (`item`,`content_type_guid`,`x_group`,`cross_ref_title`,`multiple`,`role_id`,`cross_ref_href`,`template`,`data`) VALUES ('VOL','stockmovement','quantity','Volume',         1,3,'','bom',   NULL)";
 
+// ── The suppliers Stock offers: a business holding the stock list entry STOCK (the supplier pickers ask contact's lookup for
+// list=stock). The list's entries are edited on liberty's Xref Lists page; the 'lists' group on contactbusiness belongs to contact.
+$xrefItems[] = "INSERT INTO `{$X}liberty_xref_item` (`item`,`content_type_guid`,`x_group`,`cross_ref_title`,`multiple`,`sort_order`,`role_id`,`cross_ref_href`,`template`,`data`) VALUES ('stock','contactbusiness','lists','Stock',1,2,3,'','list',NULL)";
+$xrefItems[] = "INSERT INTO `{$X}liberty_xref_list` (`list_name`,`code`,`title`,`sort_order`) VALUES ('stock','STOCK','Stock supplier',1)";
+
 $gBitInstaller->registerSchemaDefault( STOCK_PKG_NAME, array_merge( $xrefTypes, $xrefItems ) );
 
 // ### Requirements
 $gBitInstaller->registerRequirements( STOCK_PKG_NAME, [
-	'liberty' => [ 'min' => '5.0.1' ],
+	'liberty' => [ 'min' => '5.1.6' ],
 	'contact' => [ 'min' => '5.0.1' ]
 ] );

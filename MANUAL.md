@@ -103,6 +103,12 @@ or **Order** on a site that uses that instead.
 A new movement starts as **Pending** (or **In progress** for a prebuild). When the goods arrive, or
 the build is finished, mark it received (**Completed** for a prebuild) and the stock levels move.
 
+### Suppliers
+
+Wherever you pick a supplier (an order, a movement, a component's **Add supplier**), only contacts marked as stock suppliers are offered.
+Mark a business from its page in the Contact package (**Contact Lists** tab, list *Stock*, entry *Stock supplier*). An administrator can add
+kinds of supplier, such as *Printed circuit boards*, under **Liberty admin > Xref Lists**.
+
 ### Ordering what you are short of
 
 **Stock Levels** is the starting point.

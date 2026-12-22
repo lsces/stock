@@ -47,7 +47,7 @@ if( !empty( $_REQUEST['fAddSupplier'] ) ) {
 	}
 }
 
-$gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php' );
+$gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php?list=stock' );
 $gBitSmarty->assign( 'errors', $gContent->mErrors );
 
 $gBitSystem->display( 'bitpackage:stock/add_supplier.tpl', KernelTools::tra( 'Add Supplier' ), [ 'display_mode' => 'edit' ] );

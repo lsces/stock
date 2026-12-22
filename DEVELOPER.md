@@ -270,3 +270,11 @@ during the normal foreach and render at the end only when `$isKitlocker` is true
 
 **`edit_movement.php`** filters the 'reference' group in template:
 `{if $xrefGroup->mXGroup neq 'reference'}` — reference is rendered directly in the form.
+
+## Supplier list (`stock` list)
+
+The supplier pickers (`add_supplier.php`, `add_order.php`, `edit_movement.php`) offer only contacts holding the `stock` list entry
+`STOCK` (or an entry below it): `contactLookupUrl` is `contact/includes/lookup_contact.php?list=stock`. The `stock` item (template
+`list`, `contactbusiness`, group `lists`) and the entry `STOCK` are seeded by `admin/schema_inc.php`; further entries (kinds of supplier)
+are added on liberty's Xref Lists page, and a picker that wants one kind passes `list=stock:<code>`. Requires liberty 5.1.6 and contact.
+

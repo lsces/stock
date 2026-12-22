@@ -306,7 +306,7 @@ $gBitSmarty->assign( 'assemblyTabs', $assemblyTabs );
 // parseMovementDate() above) - gmdate() straight back to Y-m-d, no BitDate involved.
 $gBitSmarty->assign( 'orderedDateVal',  !empty( $gContent->mInfo['ref_start_date'] ) ? gmdate( 'Y-m-d', $gContent->mInfo['ref_start_date'] ) : '' );
 $gBitSmarty->assign( 'receivedDateVal', !empty( $gContent->mInfo['event_time'] ) ? gmdate( 'Y-m-d', $gContent->mInfo['event_time'] ) : '' );
-$gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php' );
+$gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php?list=stock' );
 
 $refType = $gContent->mInfo['ref_type'] ?? '';
 $isReqn  = $refType === 'REQN';

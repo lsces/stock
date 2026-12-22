@@ -250,7 +250,7 @@ $gBitSmarty->assign( 'supplierVal',      $supplierVal );
 $gBitSmarty->assign( 'supplierCidVal',   $supplierCidVal );
 $gBitSmarty->assign( 'refKeyVal',        $refKeyVal );
 $gBitSmarty->assign( 'orderedDateVal',   $orderedDateVal );
-$gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php' );
+$gBitSmarty->assign( 'contactLookupUrl', CONTACT_PKG_URL.'includes/lookup_contact.php?list=stock' );
 $gBitSmarty->assign( 'errors',           $errors );
 
 $gBitSmarty->assign( 'purchaseTypes', $purchaseTypes );
