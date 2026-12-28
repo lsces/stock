@@ -9,6 +9,7 @@ namespace Bitweaver\Stock;
 use Bitweaver\KernelTools;
 use Bitweaver\HttpStatusCodes;
 use Bitweaver\Liberty\LibertyContent;
+use Bitweaver\Liberty\LibertyInlineSave;
 
 require_once '../kernel/includes/setup_inc.php';
 
@@ -197,8 +198,9 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 
 } elseif( !empty( $_REQUEST['fAdjustAssembly'] ) && $gContent->isValid() ) {
 	$adjXrefId   = isset( $_REQUEST['xref_id'] ) && is_numeric( $_REQUEST['xref_id'] ) ? (int)$_REQUEST['xref_id'] : 0;
-	$newKitCount = isset( $_REQUEST['new_kit_count'] ) && is_numeric( $_REQUEST['new_kit_count'] )
-	               ? max( 1, (float)$_REQUEST['new_kit_count'] ) : 0;
+	$newKitCount = isset( $_REQUEST['new_kit_count'] ) && is_numeric( $_REQUEST['new_kit_count'] ) && (float)$_REQUEST['new_kit_count'] >= 1
+	               ? (float)$_REQUEST['new_kit_count'] : 0;
+	$kitSaved    = false;
 	if( $adjXrefId && $newKitCount > 0 ) {
 		// Find the assembly xref via the object layer
 		$gContent->loadXrefInfo();
@@ -234,9 +236,21 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 					'edit'       => (string)$foundXref['data'],
 					'xorder'     => (int)$foundXref['xorder'],
 				];
-				$gContent->storeXref( $kitHash );
+				// The component lines of this entry are found by the assembly row's entry_date (empty on older rows), so the new
+				// version carries its predecessor's date, empty or not; a store would stamp today on it otherwise, and the next
+				// change would find no lines to rescale and add them again.
+				$kitHash['entry_date'] = ( $foundXref['entry_date'] ?? '' ) !== '' ? $foundXref['entry_date'] : null;
+				$kitSaved = $gContent->storeXref( $kitHash );
+			} else {
+				$kitSaved = true;
 			}
 		}
+	}
+	if( LibertyInlineSave::wants() ) {
+		if( $kitSaved ) {
+			LibertyInlineSave::reply( true, (string)$newKitCount );
+		}
+		LibertyInlineSave::reply( false, null, false, KernelTools::tra( 'Enter a kit count of 1 or more.' ) );
 	}
 	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
 	die;

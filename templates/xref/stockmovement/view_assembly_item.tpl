@@ -13,7 +13,8 @@
 <td>{if $xrefInfo.data eq 'stockassembly'}{tr}Assembly{/tr}{else}{tr}Component{/tr}{/if}</td>
 <td>
 	{if $xrefAllowEdit|default:false}
-		{form ipackage="stock" ifile="edit_movement.php"}
+		{include file="bitpackage:liberty/xref/inline_script.tpl"}
+		{form ipackage="stock" ifile="edit_movement.php" data-inline-save="1" data-inline-refresh="1" data-inline-value="input[name=new_kit_count]"}
 			<input type="hidden" name="content_id" value="{$gContent->mInfo.content_id|escape}" />
 			<input type="hidden" name="xref_id" value="{$xrefInfo.xref_id|escape}" />
 			<input type="hidden" name="fAdjustAssembly" value="1" />
