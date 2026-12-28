@@ -85,7 +85,7 @@ if( $partContentId ) {
 		 FROM `".BIT_DB_PREFIX."liberty_xref` x
 		 JOIN `".BIT_DB_PREFIX."liberty_xref` r
 		      ON r.`content_id` = x.`content_id` AND r.`item` IN (".StockMovement::sqlTypes( StockMovement::REF_TYPES ).")
-		 WHERE x.`xref` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL')",
+		 WHERE x.`xref` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL') AND ".\Bitweaver\Liberty\LibertyXref::currentSql( 'x' ),
 		[ $partContentId ]
 	);
 	$partQtyNet = $partQtyNet !== null ? (float)$partQtyNet : null;

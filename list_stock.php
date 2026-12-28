@@ -7,6 +7,7 @@
 namespace Bitweaver\Stock;
 
 use Bitweaver\BitBase;
+use Bitweaver\Liberty\LibertyXref;
 
 require_once '../kernel/includes/setup_inc.php';
 
@@ -84,6 +85,7 @@ if( $assemblyContentId ) {
 					 WHERE mx.`xref` = lc.`content_id`
 					   AND mx.`item` = bom.`item`
 					   AND mx.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?'
+					   AND ".LibertyXref::currentSql( 'mx' )."
 					   $userSubSql) AS stock_level
 			FROM `{$X}liberty_content` lc
 				INNER JOIN `{$X}liberty_xref` bom ON bom.`content_id` = ?
@@ -127,6 +129,7 @@ if( $assemblyContentId ) {
 				INNER JOIN `{$X}liberty_xref` x ON x.`xref` = lc.`content_id`
 					AND x.`item` IN ('SGL','PRT','SHT','VOL')
 					AND x.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?'
+					AND ".LibertyXref::currentSql( 'x' )."
 				INNER JOIN `{$X}liberty_content` mc ON mc.`content_id` = x.`content_id`
 					AND mc.`content_type_guid` = 'stockmovement'
 			WHERE lc.`content_type_guid` = 'stockcomponent'

@@ -575,7 +575,7 @@ class StockMovement extends LibertyContent {
 		if( $this->verifyId( $pListHash['assembly_content_id'] ?? 0 ) ) {
 			$partId    = (int)$pListHash['assembly_content_id'];
 			$partIsAsm = true;
-			$joinSql  .= " INNER JOIN `".BIT_DB_PREFIX."liberty_xref` xasm ON xasm.`content_id` = lc.`content_id` AND xasm.`item` = 'ASSEMBLY' AND xasm.`xref` = ?";
+			$joinSql  .= " INNER JOIN `".BIT_DB_PREFIX."liberty_xref` xasm ON xasm.`content_id` = lc.`content_id` AND xasm.`item` = 'ASSEMBLY' AND xasm.`xref` = ? AND ".\Bitweaver\Liberty\LibertyXref::currentSql( 'xasm' );
 			$bindVars[] = $partId;
 		} elseif( $this->verifyId( $pListHash['component_content_id'] ?? 0 ) ) {
 			$partId    = (int)$pListHash['component_content_id'];

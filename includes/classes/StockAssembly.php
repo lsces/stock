@@ -12,6 +12,7 @@ namespace Bitweaver\Stock;
 
 use Bitweaver\BitBase;
 use Bitweaver\Liberty\LibertyContent;
+use Bitweaver\Liberty\LibertyXref;
 
 define('STOCKASSEMBLY_CONTENT_TYPE_GUID', 'stockassembly');
 
@@ -344,13 +345,13 @@ class StockAssembly extends StockBase {
 		     INNER JOIN `{$X}liberty_content` mc ON mc.`content_id` = xasm.`content_id`
 		         AND mc.`content_type_guid` = 'stockmovement' AND mc.`user_id` = lc.`user_id`
 		     INNER JOIN `{$X}liberty_xref` xpbld ON xpbld.`content_id` = xasm.`content_id` AND xpbld.`item` = 'PBLD'
-		     WHERE xasm.`item` = 'ASSEMBLY' AND xasm.`xref` = lc.`content_id`) AS `prebuild_count`";
+		     WHERE xasm.`item` = 'ASSEMBLY' AND xasm.`xref` = lc.`content_id` AND ".LibertyXref::currentSql( 'xasm' ).") AS `prebuild_count`";
 		$selectSql .= ", (SELECT FIRST 1 xpbld.`content_id`
 		     FROM `{$X}liberty_xref` xasm
 		     INNER JOIN `{$X}liberty_content` mc ON mc.`content_id` = xasm.`content_id`
 		         AND mc.`content_type_guid` = 'stockmovement' AND mc.`user_id` = lc.`user_id`
 		     INNER JOIN `{$X}liberty_xref` xpbld ON xpbld.`content_id` = xasm.`content_id` AND xpbld.`item` = 'PBLD'
-		     WHERE xasm.`item` = 'ASSEMBLY' AND xasm.`xref` = lc.`content_id`
+		     WHERE xasm.`item` = 'ASSEMBLY' AND xasm.`xref` = lc.`content_id` AND ".LibertyXref::currentSql( 'xasm' )."
 		     ORDER BY mc.`created` DESC) AS `prebuild_content_id`";
 
 		if( !empty( $pListHash['stgrp'] ) ) {
@@ -441,7 +442,8 @@ class StockAssembly extends StockBase {
 					 INNER JOIN `{$X}liberty_content` mc ON mc.`content_id` = mx.`content_id`
 					 	AND mc.`content_type_guid` = 'stockmovement'
 					 WHERE mx.`xref` = bom.`xref` AND mx.`item` = bom.`item`
-					   AND mx.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS stock_level
+					   AND mx.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?'
+					   AND ".LibertyXref::currentSql( 'mx' ).") AS stock_level
 			 FROM `{$X}liberty_xref` bom
 				INNER JOIN `{$X}liberty_content` comp ON comp.`content_id` = bom.`xref`
 			 WHERE bom.`content_id` IN ($in) AND bom.`item` IN ('SGL','PRT','SHT','VOL')

@@ -76,6 +76,7 @@ if( $gContent->isValid() ) {
 		 	AND mc.`content_type_guid` = 'stockmovement'
 		 WHERE x.`xref` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL')
 		   AND x.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?'
+		   AND ".\Bitweaver\Liberty\LibertyXref::currentSql( 'x' )."
 		 GROUP BY x.`item`",
 		[ $gContent->mContentId ]
 	);
