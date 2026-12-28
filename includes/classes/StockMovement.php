@@ -493,6 +493,14 @@ class StockMovement extends LibertyContent {
 	}
 
 	/**
+	 * A movement's quantity lines count towards stock, so archiving one only hides it; a wrong line is deleted instead, and the
+	 * history of a component's stock is archived by component, not by movement.
+	 */
+	public function xrefAllowsArchive( array|\ArrayAccess $pXrefInfo ): bool {
+		return !in_array( $pXrefInfo['item'] ?? '', [ 'SGL', 'PRT', 'SHT', 'VOL' ], true );
+	}
+
+	/**
 	 * The live Assembly row (a kit, or a single component, on this movement) with the given id.
 	 *
 	 * @return array|null  xref_id, xref, xkey (kit count), xkey_ext (title), data (content type), xorder, entry_date (null when empty); null when not a live row of this movement
@@ -637,19 +645,34 @@ class StockMovement extends LibertyContent {
 			} else {
 				$entrySql .= 'IS NULL';
 			}
+			// The group of a line is the group its component has in the assembly's parts list; movement lines carry their own order numbers.
+			$groups = [];
+			foreach( $this->mDb->getAssoc(
+				"SELECT b.`xref`, MIN( b.`xorder` ) FROM `".BIT_DB_PREFIX."liberty_xref` b
+				 WHERE b.`content_id` = ? AND b.`item` IN ('SGL','PRT','SHT','VOL') AND ".LibertyXref::currentSql( 'b' )." GROUP BY b.`xref`",
+				[ (int)$asm['xref'] ]
+			) as $component => $order ) {
+				$groups[(int)$component] = (int)floor( (int)$order / 1000 );
+			}
+			$lines = $this->mDb->getAll(
+				"SELECT x.`xref_id`, x.`item`, x.`xref`, x.`xkey`, lc.`title` AS component_title
+				 FROM `".BIT_DB_PREFIX."liberty_xref` x
+				 LEFT JOIN `".BIT_DB_PREFIX."liberty_content` lc ON lc.`content_id` = x.`xref`
+				 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL') $entrySql
+				 ORDER BY x.`xorder`",
+				$bindVars
+			);
+			foreach( $lines as &$line ) {
+				$line['group'] = $groups[(int)$line['xref']] ?? null;
+			}
+			unset( $line );
 			$tabs[] = [
 				'xref_id'    => (int)$asm['xref_id'],
 				'content_id' => (int)$asm['xref'],
 				'title'      => $asm['xkey_ext'],
 				'kit_count'  => $asm['xkey'],
-				'lines'      => $this->mDb->getAll(
-					"SELECT x.`xref_id`, x.`item`, x.`xref`, x.`xkey`, lc.`title` AS component_title
-					 FROM `".BIT_DB_PREFIX."liberty_xref` x
-					 LEFT JOIN `".BIT_DB_PREFIX."liberty_content` lc ON lc.`content_id` = x.`xref`
-					 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL') $entrySql
-					 ORDER BY x.`xorder`",
-					$bindVars
-				),
+				'headings'   => StockAssembly::headingsFor( (int)$asm['xref'] ),
+				'lines'      => $lines,
 			];
 		}
 		return $tabs;

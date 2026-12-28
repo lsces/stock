@@ -64,7 +64,7 @@ if( !empty( $_REQUEST['savegallery'] ) ) {
 	}
 
 } elseif( !empty( $_REQUEST['fAddComponent'] ) && $gContent->isValid() ) {
-	// The inline add under the bill of material (add_component.php does the same on its own page). A title that matches no
+	// The inline add under the bill of material A title that matches no
 	// component goes to the new-component page, as that page always did.
 	$title = trim( $_REQUEST['component_title'] ?? '' );
 	if( $title === '' ) {

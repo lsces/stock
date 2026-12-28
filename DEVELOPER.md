@@ -11,7 +11,6 @@ Entry points follow `verb_contenttype.php`:
 - `view_component.php`, `edit_component.php`
 - `view_movement.php`, `edit_movement.php`
 - `list_assemblies.php`, `list_components.php`, `list_movements.php`
-- `add_supplier.php` — specialist add page
 - `add_order.php` — draft ORDER movement from shortages list; pre-populates lines with
   shortage qty, supplier autocomplete, editable qty/delete per line before creating movement
 - `add_prebuild.php` — creates PBLD movement (assembly-only, BOM exploded, optional note)
@@ -139,6 +138,10 @@ Assembly row. The rules about `entry_date` therefore exist once.
 (quantity must be numeric and over zero, `xorder` is the next position, step from `lineStep()`) and `LINE_TYPES`; the add line
 is `add_component_line_inc.tpl`, posted as `fAddComponent` to `edit_movement.php` or `edit_assembly.php`. `edit_movement.php`'s
 CSV upload is separate and unchanged.
+
+**No Archive on movement lines**: `StockMovement::xrefAllowsArchive()` returns false for the quantity items (`SGL/PRT/SHT/VOL`), and liberty's
+row icons (`xref/action_icons.tpl`) skip the Archive icon when a content class says so; Restore and Delete are unaffected. A component's
+stock history is to be archived per component, not per movement.
 
 **Live rows only**: every query that sums a stock level or reads an `ASSEMBLY` row ends with
 `LibertyXref::currentSql( alias )`, so an archived line neither counts nor repeats a movement in a list.
@@ -300,7 +303,7 @@ during the normal foreach and render at the end only when `$isKitlocker` is true
 
 ## Supplier list (`stock` list)
 
-The supplier pickers (the component Supplier tab, `add_supplier.php`, `add_order.php`, `edit_movement.php`) offer only contacts holding the `stock` list entry
+The supplier pickers (the component Supplier tab, `add_order.php`, `edit_movement.php`) offer only contacts holding the `stock` list entry
 `STOCK` (or an entry below it): `contactLookupUrl` is `contact/includes/lookup_contact.php?list=stock`. The `stock` item (template
 `list`, `contactbusiness`, group `lists`) and the entry `STOCK` are seeded by `admin/schema_inc.php`; further entries (kinds of supplier)
 are added on liberty's Xref Lists page, and a picker that wants one kind passes `list=stock:<code>`. Requires liberty 5.1.6 and contact.
@@ -312,4 +315,3 @@ resolves to `templates/xref/stockcomponent/add_sup_group.tpl` (supplier picker, 
 as `#SUP`), and `StockBase::xrefAddInDialog()` returns true for it so the dialog shows that form instead of opening a page.
 `StockBase::enrichXrefDisplay()` gives the picker its lookup (`lookup_contact.php`, `list=stock`);
 `edit_sup_fields.tpl` carries the same fields for edit. `StockBase::storeXref()` refuses a `#SUP` row without a supplier.
-`add_supplier.php` is the older separate page.

@@ -126,8 +126,7 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 	}
 
 } elseif( !empty( $_REQUEST['fAddComponent'] ) && $gContent->isValid() ) {
-	// The inline add under the Items list (the older add_movement_component.php page does the same). A title that
-	// matches no component goes to the new-component page, as that page always did.
+	// The inline add under the Items list. A title that matches no component goes to the new-component page.
 	$title = trim( $_REQUEST['component_title'] ?? '' );
 	if( $title === '' ) {
 		$lineErrors[] = KernelTools::tra( 'Component title is required.' );

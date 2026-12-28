@@ -145,11 +145,19 @@ class StockAssembly extends StockBase {
 	 * @return array  group number => heading text
 	 */
 	public function getHeadings(): array {
+		return self::headingsFor( (int)$this->mContentId );
+	}
+
+	/**
+	 * The headings over an assembly's parts list, keyed by group number; see getHeadings().
+	 */
+	public static function headingsFor( int $pAssemblyId ): array {
+		global $gBitDb;
 		$ret = [];
-		foreach( $this->mDb->getAll(
+		foreach( $gBitDb->getAll(
 			"SELECT x.`xorder`, x.`xkey` FROM `".BIT_DB_PREFIX."liberty_xref` x
 			 WHERE x.`content_id` = ? AND x.`item` = 'HEAD' AND ".LibertyXref::currentSql( 'x' )." ORDER BY x.`xorder`, x.`xref_id`",
-			[ $this->mContentId ]
+			[ $pAssemblyId ]
 		) as $row ) {
 			$group = (int)floor( (int)$row['xorder'] / 1000 );
 			if( !isset( $ret[$group] ) && trim( (string)$row['xkey'] ) !== '' ) {

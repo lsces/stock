@@ -1,7 +1,7 @@
 <?php
 /**
  * JSON autocomplete endpoint — returns component titles matching ?q=
- * Used by add_component.tpl datalist.
+ * Used by the add line under a movement's items and an assembly's bill of material.
  *
  * @package stock
  */

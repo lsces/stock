@@ -10,7 +10,14 @@
 		</thead>
 		<tbody>
 			{if $asmTab.lines}
+				{assign var=lastGroup value=-1}
 				{foreach $asmTab.lines as $line}
+				{if $line.group !== null && $line.group !== $lastGroup}
+					{assign var=lastGroup value=$line.group}
+					{if isset($asmTab.headings[$line.group])}
+				<tr class="active"><th colspan="2">{$asmTab.headings[$line.group]|escape}</th></tr>
+					{/if}
+				{/if}
 				<tr class="{cycle values='even,odd'}">
 					<td>
 						{if $line.xref}

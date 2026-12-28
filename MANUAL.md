@@ -162,7 +162,8 @@ received date (optional)*, then one line per component: *name, quantity, optiona
 On a build movement (prebuild or requisition) the **Assembly** tab lists the kits, each with a kit count box. Type a
 new count and press **Save** beside it: the page updates, every part is rescaled to the new count, and the earlier
 count stays in the movement's history. A count must be 1 or more; the cross at the end of a kit's line takes the kit off
-the movement, with its parts. Each kit also has its own tab showing just its parts. That tab is read-only: parts change
+the movement, with its parts. A wrong line on a movement is deleted, not archived: there is no Archive icon on a movement's
+lines, because an archived line would be hidden but still counted. Each kit also has its own tab showing just its parts. That tab is read-only: parts change
 only through the kit count.
 
 Stock levels count only current lines: a line that has been archived is left out of every level.
