@@ -8,6 +8,7 @@
  */
 namespace Bitweaver\Stock;
 
+use Bitweaver\KernelTools;
 use Bitweaver\Liberty\LibertyContent;
 
 defined( 'STOCKASSEMBLY_CONTENT_TYPE_GUID' )  || define( 'STOCKASSEMBLY_CONTENT_TYPE_GUID',  'stockassembly' );
@@ -18,6 +19,20 @@ abstract class StockBase extends LibertyContent
 {
 	/** @return string  Service key used by LibertyContent service hooks (always 'stock'). */
 	abstract public static function getServiceKey();
+
+	/** The supplier group's own add form (add_sup_group.tpl) is a plain form, so the add dialog can show it. */
+	public function xrefAddInDialog( ?string $pTemplate = null ): bool {
+		return $pTemplate === 'sup';
+	}
+
+	/** A supplier row without a supplier means nothing: refused here, whichever page or dialog it came from. */
+	public function storeXref( &$pParamHash ): bool {
+		if( ( $pParamHash['item'] ?? '' ) === '#SUP' && !$this->verifyId( $pParamHash['xref'] ?? 0 ) ) {
+			$this->mErrors['supplier'] = KernelTools::tra( 'Please select a supplier.' );
+			return false;
+		}
+		return parent::storeXref( $pParamHash );
+	}
 
 	/**
 	 * Load xref groups then enrich the 'supplier' group by resolving each contact
@@ -50,12 +65,22 @@ abstract class StockBase extends LibertyContent
 	/**
 	 * Enrich a single xref display row with resolved title data.
 	 *
-	 * Base implementation handles the 'supplier' group (contact title).
+	 * Base implementation handles the 'supplier' group (contact title and the picker's lookup).
 	 * Subclasses override to add component title / pack size for BOM rows.
 	 *
 	 * @param array $pXrefInfo  Xref display row; modified in place.
 	 */
 	public function enrichXrefDisplay( array &$pXrefInfo ): void {
+		parent::enrichXrefDisplay( $pXrefInfo );
+		// A supplier row links to a contact: where liberty's link picker searches for one (the businesses in the stock supplier list).
+		if( ( $pXrefInfo['template'] ?? '' ) === 'sup' ) {
+			$pXrefInfo['lookup'] = [
+				'url'    => CONTACT_PKG_URL.'includes/lookup_contact.php',
+				'params' => [ 'list' => 'stock' ],
+				'label'  => 'Supplier',
+				'help'   => 'A business in the stock supplier list.',
+			];
+		}
 		if( !empty( $pXrefInfo['xref'] ) && ( $pXrefInfo['x_group'] ?? '' ) === 'supplier' ) {
 			if( $contact = $this->mDb->getRow(
 				"SELECT lc.`title` FROM `".BIT_DB_PREFIX."liberty_content` lc WHERE lc.`content_id` = ?",

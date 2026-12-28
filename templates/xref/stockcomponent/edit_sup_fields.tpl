@@ -1,17 +1,8 @@
-{* Fields for a stock SUP row on stockcomponent: what the generic edit page (liberty edit_xref_page.tpl, also the dialog) shows inside its form.
+{* Fields for a stock SUP row on stockcomponent: what the generic add and edit pages (liberty add_xref.tpl and edit_xref_page.tpl, also the dialog) show inside their form: the supplier picker, part number, price, note.
    $xid, when given, prefixes the element ids. *}
 {strip}
 {assign var=xid value=$xid|default:''}
-{if $xrefInfo.xref_title}
-<div class="form-group">
-	{formlabel label="Supplier"}
-	{forminput}
-		<p class="form-control-static">
-			<a href="{$smarty.const.CONTACT_PKG_URL}view.php?content_id={$xrefInfo.xref|escape}">{$xrefInfo.xref_title|escape}</a>
-		</p>
-	{/forminput}
-</div>
-{/if}
+{include file="bitpackage:liberty/xref/edit_link_picker_inc.tpl"}
 
 <div class="form-group">
 	{formlabel label="Part Number" for="`$xid`xkey"}
