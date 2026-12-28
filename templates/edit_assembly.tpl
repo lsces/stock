@@ -32,17 +32,6 @@
 
 			{textarea edit=$gContent->mInfo.data name="edit" rows=10 label="Description"}
 
-			{if $gXrefInfo->mGroups}
-				{jstabs}
-					{foreach $gXrefInfo->mGroups as $xrefGroup}
-						{include file=$gContent->getXrefListTemplate($xrefGroup->mTemplate)
-							xrefGroup=$xrefGroup
-							allow_add=true
-							allow_edit=true}
-					{/foreach}
-				{/jstabs}
-			{/if}
-
 			{include file="bitpackage:liberty/edit_content_owner_inc.tpl"}
 
 			<div class="form-group submit">
@@ -52,6 +41,18 @@
 				<input type="submit" class="btn btn-primary" name="savegallery" value="{tr}Save Assembly{/tr}"/>
 			</div>
 		{/form}
+
+		{* Outside the form above: the tabs hold forms of their own (the inline add, the quantity boxes), which a form cannot contain. *}
+		{if $gXrefInfo->mGroups}
+			{jstabs}
+				{foreach $gXrefInfo->mGroups as $xrefGroup}
+					{include file=$gContent->getXrefListTemplate($xrefGroup->mTemplate)
+						xrefGroup=$xrefGroup
+						allow_add=true
+						allow_edit=true}
+				{/foreach}
+			{/jstabs}
+		{/if}
 
 		{if $gContent->isValid()}
 			{if isset($csvLoaded)}

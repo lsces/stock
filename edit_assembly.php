@@ -12,8 +12,9 @@ namespace Bitweaver\Stock;
 require_once '../kernel/includes/setup_inc.php';
 use Bitweaver\KernelTools;
 use Bitweaver\HttpStatusCodes;
+use Bitweaver\Liberty\LibertyContent;
 
-global $gBitSystem, $gBitDb;
+global $gBitSystem, $gBitDb, $gBitThemes;
 
 include_once LIBERTY_PKG_INCLUDE_PATH.'liberty_lib.php';
 include_once STOCK_PKG_INCLUDE_PATH.'assembly_lookup_inc.php';
@@ -31,6 +32,8 @@ if( $gContent->isValid() ){
 }else{
 	$gContent->verifyCreatePermission();
 }
+
+$lineErrors = [];
 
 if( !empty( $_REQUEST['savegallery'] ) ) {
 	if( $gContent->store( $_REQUEST ) ) {
@@ -58,6 +61,25 @@ if( !empty( $_REQUEST['savegallery'] ) ) {
 		if( $gContent->expunge() ) {
 			header( "Location: ".STOCK_PKG_URL.'?user_id='.$userId );
 		}
+	}
+
+} elseif( !empty( $_REQUEST['fAddComponent'] ) && $gContent->isValid() ) {
+	// The inline add under the bill of material (add_component.php does the same on its own page). A title that matches no
+	// component goes to the new-component page, as that page always did.
+	$title = trim( $_REQUEST['component_title'] ?? '' );
+	if( $title === '' ) {
+		$lineErrors[] = KernelTools::tra( 'Component title is required.' );
+	} else {
+		$compId = LibertyContent::resolveContentIdByTitle( (int)( $_REQUEST['component_id'] ?? 0 ), $title, 'stockcomponent' );
+		if( !$compId ) {
+			header( 'Location: '.STOCK_PKG_URL.'edit_component.php?title='.urlencode( $title ).'&assembly_content_id='.$gContent->mContentId );
+			die;
+		}
+		if( $gContent->addComponentLine( $compId, (string)( $_REQUEST['item'] ?? 'SGL' ), (string)( $_REQUEST['xkey'] ?? '' ), $_REQUEST['xkey_ext'] ?? null, $_REQUEST['edit'] ?? null ) ) {
+			header( 'Location: '.STOCK_PKG_URL.'edit_assembly.php?content_id='.$gContent->mContentId );
+			die;
+		}
+		$lineErrors = array_values( $gContent->mErrors );
 	}
 
 } elseif( !empty($_REQUEST['cancelgallery'] ) ) {
@@ -158,6 +180,13 @@ if( isset( $gContent->mXrefInfo->mGroups['stgrp'] ) ) {
 	unset( $gContent->mXrefInfo->mGroups['stgrp'] );
 }
 $gBitSmarty->assign( 'gXrefInfo', $gContent->mXrefInfo );
+
+$gBitSmarty->assign( 'lineErrors', $lineErrors );
+$gBitSmarty->assign( 'validItems', StockAssembly::LINE_TYPES );
+$gBitSmarty->assign( 'lookupUrl',  STOCK_PKG_URL.'includes/lookup_component.php' );
+if( $gContent->isValid() ) {
+	$gBitThemes->loadJavascript( KERNEL_PKG_PATH.'scripts/BitComponentTypeahead.js', true );
+}
 
 $gContent->invokeServices( 'content_edit_function' );
 

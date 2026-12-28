@@ -1,4 +1,4 @@
-{* The parts list tab of an assembly and the Items tab of an inbound movement (the same table; only the page that adds a line differs). *}
+{* The parts list tab of an assembly and the Items tab of an inbound movement (the same table and the same inline add). *}
 {assign var=xrefAllowEdit value=$allow_edit|default:false}
 {assign var=isHistory value=($xrefGroup->mXGroup eq 'history')}
 {jstab title="`$xrefGroup->mTitle` ({$xrefGroup->mXrefs|@count})"}
@@ -29,11 +29,7 @@
 </div>
 {if $allow_add && $gContent->isValid() && $gContent->hasUpdatePermission() && !$isHistory}
 	<div>
-		{if $gContent->mContentTypeGuid eq 'stockmovement'}
-			{include file="bitpackage:stock/add_movement_line_inc.tpl"}
-		{else}
-			{smartlink ititle="Add component" ipackage="stock" ifile="add_component.php" biticon="list-add" content_id=$gContent->mInfo.content_id}
-		{/if}
+		{include file="bitpackage:stock/add_component_line_inc.tpl"}
 	</div>
 {/if}
 {/legend}

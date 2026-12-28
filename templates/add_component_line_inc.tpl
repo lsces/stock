@@ -1,9 +1,10 @@
-{* The inline add under a movement's Items list: pick a component, a quantity type and a quantity, add the line. Posts to edit_movement.php
-   (fAddComponent). $lineErrors, $validItems and $lookupUrl come from edit_movement.php. *}
+{* The inline add under a movement's Items list or an assembly's bill of material: pick a component, a quantity type and a quantity, add the line.
+   Posts to the record's own edit page (fAddComponent). $lineErrors, $validItems and $lookupUrl come from that page. A movement's line has a note. *}
+{if $gContent->mContentTypeGuid eq 'stockmovement'}{assign var=lineFile value='edit_movement.php'}{else}{assign var=lineFile value='edit_assembly.php'}{/if}
 {strip}
 <div id="add-component">
 	{formfeedback error=$lineErrors}
-	{form id="addLineForm" ipackage="stock" ifile="edit_movement.php"}
+	{form id="addLineForm" ipackage="stock" ifile=$lineFile}
 		<input type="hidden" name="content_id" value="{$gContent->mContentId}" />
 		<input type="hidden" name="component_id" id="line_component_id" value="" />
 		<div class="form-inline">
@@ -28,10 +29,12 @@
 				<input type="text" class="form-control" name="xkey_ext" id="line_xkey_ext" placeholder="{tr}Ref designators{/tr}" style="width:10em"
 					value="{$smarty.request.xkey_ext|default:''|escape}" />
 			</div>
+			{if $gContent->mContentTypeGuid eq 'stockmovement'}
 			<div class="form-group">
 				<input type="text" class="form-control" name="edit" id="line_edit" placeholder="{tr}Note{/tr}" style="width:12em"
 					value="{$smarty.request.edit|default:''|escape}" />
 			</div>
+			{/if}
 			<button type="submit" class="btn btn-primary" name="fAddComponent" value="1">{tr}Add{/tr}</button>
 		</div>
 		{formhelp note="Type to search existing components, or enter a new title to create one."}

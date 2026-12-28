@@ -31,28 +31,29 @@
 				{/forminput}
 			</div>
 
-			{if $gXrefInfo->mGroups}
-				{jstabs}
-					{assign var=klGroup value=null}
-					{foreach $gXrefInfo->mGroups as $xrefGroup}
-						{if $xrefGroup->mXGroup eq 'kitlocker'}
-							{assign var=klGroup value=$xrefGroup}
-						{else}
-							{include file=$gContent->getXrefListTemplate($xrefGroup->mTemplate)
-								xrefGroup=$xrefGroup allow_add=true allow_edit=true}
-						{/if}
-					{/foreach}
-					{if $isKitlocker && $klGroup}
-						{include file=$gContent->getXrefListTemplate($klGroup->mTemplate)
-							xrefGroup=$klGroup allow_add=true allow_edit=true}
-					{/if}
-				{/jstabs}
-			{/if}
-
 			<div class="form-group submit">
 				<input type="submit" class="btn btn-primary" name="save" value="{tr}Save Component{/tr}"/>
 			</div>
 		{/form}
+
+		{* Outside the form above: a tab can hold forms of its own (quantity boxes, an inline add), which a form cannot contain. *}
+		{if $gXrefInfo->mGroups}
+			{jstabs}
+				{assign var=klGroup value=null}
+				{foreach $gXrefInfo->mGroups as $xrefGroup}
+					{if $xrefGroup->mXGroup eq 'kitlocker'}
+						{assign var=klGroup value=$xrefGroup}
+					{else}
+						{include file=$gContent->getXrefListTemplate($xrefGroup->mTemplate)
+							xrefGroup=$xrefGroup allow_add=true allow_edit=true}
+					{/if}
+				{/foreach}
+				{if $isKitlocker && $klGroup}
+					{include file=$gContent->getXrefListTemplate($klGroup->mTemplate)
+						xrefGroup=$klGroup allow_add=true allow_edit=true}
+				{/if}
+			{/jstabs}
+		{/if}
 	</section>
 </div>
 {/strip}

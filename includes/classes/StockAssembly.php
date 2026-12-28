@@ -18,6 +18,12 @@ define('STOCKASSEMBLY_CONTENT_TYPE_GUID', 'stockassembly');
 
 #[\AllowDynamicProperties]
 class StockAssembly extends StockBase {
+	use ComponentLines;
+
+	protected function lineStep(): int {
+		return 10;
+	}
+
 	protected $mXrefTypeKey = 'stockassembly_types';
 
 	/**
