@@ -23,7 +23,7 @@ if( !$gContent->isValid() ) {
 }
 $gContent->verifyUpdatePermission();
 
-$validItems = [ 'SGL' => 'Single unit', 'PRT' => 'Part', 'SHT' => 'Sheet', 'VOL' => 'Volume' ];
+$validItems = StockMovement::LINE_TYPES;
 $errors = [];
 
 if( !empty( $_REQUEST['fCancel'] ) ) {
@@ -53,28 +53,11 @@ if( !empty( $_REQUEST['fAddComponent'] ) ) {
 			die;
 		}
 
-		$nextXorder = (int)$gBitDb->getOne(
-			"SELECT COALESCE( MAX(x.`xorder`) + 1, 1 ) FROM `".BIT_DB_PREFIX."liberty_xref` x
-			 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL')",
-			[ $gContent->mContentId ]
-		) ?: 1;
-
-		$xrefObj = new LibertyXref();
-		$xrefObj->mContentTypeGuid = 'stockmovement';
-		$pHash = [
-			'content_id' => $gContent->mContentId,
-			'item'       => $item,
-			'xorder'     => $nextXorder,
-			'xref'       => $compId,
-			'xkey'       => $xkey,
-			'xkey_ext'   => trim( $_REQUEST['xkey_ext'] ?? '' ) ?: null,
-			'edit'       => trim( $_REQUEST['edit'] ?? '' ) ?: null,
-		];
-		if( $xrefObj->store( $pHash ) ) {
+		if( $gContent->addComponentLine( $compId, $item, $xkey, $_REQUEST['xkey_ext'] ?? null, $_REQUEST['edit'] ?? null ) ) {
 			header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
 			die;
 		}
-		$errors[] = KernelTools::tra( 'Failed to store BOM entry.' );
+		$errors = array_values( $gContent->mErrors );
 	}
 }
 

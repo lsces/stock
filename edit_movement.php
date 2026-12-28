@@ -12,7 +12,7 @@ use Bitweaver\Liberty\LibertyContent;
 
 require_once '../kernel/includes/setup_inc.php';
 
-global $gBitSystem, $gBitSmarty, $gBitUser, $gBitDb;
+global $gBitSystem, $gBitSmarty, $gBitUser, $gBitDb, $gBitThemes;
 
 include_once STOCK_PKG_INCLUDE_PATH.'movement_lookup_inc.php';
 
@@ -28,6 +28,8 @@ if( $gContent->isValid() ) {
 } else {
 	$gBitSystem->verifyPermission( 'p_stock_create' );
 }
+
+$lineErrors = [];
 
 // TODO: derive from liberty_xref_item WHERE content_type_guid='stockcomponent' AND x_group='quantity'
 $qtyTypes = [ 'SGL', 'PRT', 'SHT', 'VOL' ];
@@ -95,7 +97,8 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 			$gBitSmarty->assign( 'csvSkipped', $csvResult['skipped'] );
 			$gBitSmarty->assign( 'csvErrors',  $csvResult['errors'] );
 		} else {
-			header( 'Location: '.$gContent->getDisplayUrl() );
+			// A new movement goes on to its edit page, where its lines are added; a saved change goes back to the view
+			header( 'Location: '.( $isNew ? $gContent->getEditUrl() : $gContent->getDisplayUrl() ) );
 			die;
 		}
 	}
@@ -116,6 +119,25 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 		$gBitSmarty->assign( 'csvLoaded',  $csvResult['loaded'] );
 		$gBitSmarty->assign( 'csvSkipped', $csvResult['skipped'] );
 		$gBitSmarty->assign( 'csvErrors',  $csvResult['errors'] );
+	}
+
+} elseif( !empty( $_REQUEST['fAddComponent'] ) && $gContent->isValid() ) {
+	// The inline add under the Items list (the older add_movement_component.php page does the same). A title that
+	// matches no component goes to the new-component page, as that page always did.
+	$title = trim( $_REQUEST['component_title'] ?? '' );
+	if( $title === '' ) {
+		$lineErrors[] = KernelTools::tra( 'Component title is required.' );
+	} else {
+		$compId = LibertyContent::resolveContentIdByTitle( (int)( $_REQUEST['component_id'] ?? 0 ), $title, 'stockcomponent' );
+		if( !$compId ) {
+			header( 'Location: '.STOCK_PKG_URL.'edit_component.php?title='.urlencode( $title ) );
+			die;
+		}
+		if( $gContent->addComponentLine( $compId, (string)( $_REQUEST['item'] ?? 'SGL' ), (string)( $_REQUEST['xkey'] ?? '' ), $_REQUEST['xkey_ext'] ?? null, $_REQUEST['edit'] ?? null ) ) {
+			header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+			die;
+		}
+		$lineErrors = array_values( $gContent->mErrors );
 	}
 
 } elseif( !empty( $_REQUEST['fAddAssembly'] ) && $gContent->isValid() ) {
@@ -341,5 +363,11 @@ $gBitSmarty->assign( 'isBuild',  $isBuild );
 $gBitSmarty->assign( 'refType',  $refType );
 $gBitSmarty->assign( 'refTypes', $refTypes );
 $gBitSmarty->assign( 'errors',   $gContent->mErrors );
+$gBitSmarty->assign( 'lineErrors', $lineErrors );
+$gBitSmarty->assign( 'validItems', StockMovement::LINE_TYPES );
+$gBitSmarty->assign( 'lookupUrl',  STOCK_PKG_URL.'includes/lookup_component.php' );
+if( $gContent->isValid() ) {
+	$gBitThemes->loadJavascript( KERNEL_PKG_PATH.'scripts/BitComponentTypeahead.js', true );
+}
 
 $gBitSystem->display( 'bitpackage:stock/edit_movement.tpl', KernelTools::tra( 'Edit Movement: ' ).$gContent->getTitle(), [ 'display_mode' => 'edit' ] );

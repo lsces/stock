@@ -15,7 +15,9 @@
 namespace Bitweaver\Stock;
 
 use Bitweaver\BitBase;
+use Bitweaver\KernelTools;
 use Bitweaver\Liberty\LibertyContent;
+use Bitweaver\Liberty\LibertyXref;
 
 defined( 'STOCKMOVEMENT_CONTENT_TYPE_GUID' ) || define( 'STOCKMOVEMENT_CONTENT_TYPE_GUID', 'stockmovement' );
 
@@ -36,6 +38,8 @@ class StockMovement extends LibertyContent {
 	public const REF_TYPES = [ ...self::IN_TYPES, ...self::OUT_TYPES ];
 	/** inbound types that are a purchase from a supplier */
 	public const PURCHASE_TYPES = [ 'BPURCH', 'PPURCH', 'ORDER' ];
+	/** The quantity types a line can be added under, with their labels. */
+	public const LINE_TYPES = [ 'SGL' => 'Single unit', 'PRT' => 'Part', 'SHT' => 'Sheet', 'VOL' => 'Volume' ];
 	public const TYPE_LABELS = [
 		'REQN'   => 'Requisition',
 		'PBLD'   => 'Prebuild',
@@ -486,6 +490,50 @@ class StockMovement extends LibertyContent {
 			$qtyHash['entry_date'] = $pEntryDate;
 		}
 		return $this->storeXref( $qtyHash );
+	}
+
+	/**
+	 * Add one component line to this movement: an xref row under the quantity type (SGL, PRT, SHT or VOL) pointing at the
+	 * component, in the next free position. Used by the inline add on the edit page and by the older add page.
+	 *
+	 * @param  int         $pComponentId  the component's content_id
+	 * @param  string      $pItem         one of LINE_TYPES' keys
+	 * @param  string      $pQuantity     the quantity as typed; a number above 0
+	 * @param  string|null $pRefs         reference designators
+	 * @param  string|null $pNote         a note on the line
+	 * @return bool  false, with mErrors set, when the line was not stored
+	 */
+	public function addComponentLine( int $pComponentId, string $pItem, string $pQuantity, ?string $pRefs = null, ?string $pNote = null ): bool {
+		$item = strtoupper( trim( $pItem ) );
+		if( !isset( self::LINE_TYPES[$item] ) ) {
+			$item = 'SGL';
+		}
+		$quantity = trim( $pQuantity );
+		if( !is_numeric( $quantity ) || (float)$quantity <= 0 ) {
+			$this->mErrors['quantity'] = KernelTools::tra( 'Quantity must be a number above 0.' );
+			return false;
+		}
+		$nextXorder = (int)$this->mDb->getOne(
+			"SELECT COALESCE( MAX(x.`xorder`) + 1, 1 ) FROM `".BIT_DB_PREFIX."liberty_xref` x
+			 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL')",
+			[ $this->mContentId ]
+		) ?: 1;
+		$xref = new LibertyXref();
+		$xref->mContentTypeGuid = STOCKMOVEMENT_CONTENT_TYPE_GUID;
+		$pHash = [
+			'content_id' => $this->mContentId,
+			'item'       => $item,
+			'xorder'     => $nextXorder,
+			'xref'       => $pComponentId,
+			'xkey'       => $quantity,
+			'xkey_ext'   => trim( (string)$pRefs ) ?: null,
+			'edit'       => trim( (string)$pNote ) ?: null,
+		];
+		if( !$xref->store( $pHash ) ) {
+			$this->mErrors['line'] = KernelTools::tra( 'Failed to store BOM entry.' );
+			return false;
+		}
+		return true;
 	}
 
 	/**
