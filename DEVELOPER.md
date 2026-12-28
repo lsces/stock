@@ -86,7 +86,7 @@ received/fulfilled. `StockMovement::markReceived()` sets it to `time()`. `isRece
 - `xref` = contact content_id (linked supplier/source — looked up via SCREF xkey)
 - `start_date` (TIMESTAMP) = order/build date
 
-**`ASSEMBLY` xref** (`x_group='assembly'`, `item='ASSEMBLY'`, `multiple=1`) on REQN and PBLD
+**`ASSEMBLY` xref** (`x_group='assembly'`, `item='ASSEMBLY'`, `multiple=9`: many and versioned) on REQN and PBLD
 movements:
 - `xref` = assembly content_id
 - `xkey` = kit count (number of assemblies built/requested)
@@ -111,10 +111,29 @@ sharing a component correctly isolated.
 **Per-assembly BOM tabs**: `edit_movement.php`/`view_movement.php` build one `{jstab}` per real
 assembly (`ASSEMBLY` xref with `data='stockassembly'`) on the movement, via
 `templates/view_assembly_bom_tab.tpl`, showing only that assembly's own `entry_date`-matched
-quantity lines — same matching mechanism as above. Line-level edit/delete on these tabs is
-gated to `p_stock_admin` (stricter than the general `allow_edit` used elsewhere); ordinary
-editors only get the whole-kit-count control. Standalone components (`data='stockcomponent'`)
+quantity lines — same matching mechanism as above. These tabs are read-only: the kit count on the
+Assembly tab is the only control. Standalone components (`data='stockcomponent'`)
 stay on the main "Assembly" tab, not split into their own tab.
+
+**Kit count, versioned**: because `ASSEMBLY` is versioned, a count change (`fAdjustAssembly`) stores a new row and
+archives the old one (`end_date`). The new row must keep the old row's `entry_date`, null included, or its component
+lines are no longer found; `LibertyXref::store()` honours a given `entry_date` for exactly this. `fRemoveAssembly`
+(`StockMovement::removeAssembly()`) deletes the kit's live row and its history rows with its component lines, and refuses when
+another live kit shares the same `entry_date` (undated legacy rows). Both handlers answer JSON to `LibertyInlineSave`
+and redirect otherwise.
+
+**Where the movement logic lives**: `edit_movement.php`, `add_prebuild.php` and `add_requisition.php` only read the request and call
+`StockMovement`: `addAssembly()` (an assembly or a single component, with its lines and the Assembly row's `entry_date`),
+`adjustKitCount()`, `removeAssembly()`, `convertToRequisition()` and `getAssemblyTabs()`; `getAssemblyRow()` reads a live
+Assembly row. The rules about `entry_date` therefore exist once.
+
+**Inline line add**: the `ComponentLines` trait (used by `StockMovement`, `StockAssembly`) provides `addComponentLine()`
+(quantity must be numeric and over zero, `xorder` is the next position, step from `lineStep()`) and `LINE_TYPES`; the add line
+is `add_component_line_inc.tpl`, posted as `fAddComponent` to `edit_movement.php` or `edit_assembly.php`. `edit_movement.php`'s
+CSV upload is separate and unchanged.
+
+**Live rows only**: every query that sums a stock level or reads an `ASSEMBLY` row ends with
+`LibertyXref::currentSql( alias )`, so an archived line neither counts nor repeats a movement in a list.
 
 **CSV format** (one movement per file): line 1 = `from(SCREF), ref, order_date(dd/mm/yy),
 received_date(dd/mm/yy optional)`; lines 2+ = `component_title, quantity, [optional qty
@@ -273,8 +292,16 @@ during the normal foreach and render at the end only when `$isKitlocker` is true
 
 ## Supplier list (`stock` list)
 
-The supplier pickers (`add_supplier.php`, `add_order.php`, `edit_movement.php`) offer only contacts holding the `stock` list entry
+The supplier pickers (the component Supplier tab, `add_supplier.php`, `add_order.php`, `edit_movement.php`) offer only contacts holding the `stock` list entry
 `STOCK` (or an entry below it): `contactLookupUrl` is `contact/includes/lookup_contact.php?list=stock`. The `stock` item (template
 `list`, `contactbusiness`, group `lists`) and the entry `STOCK` are seeded by `admin/schema_inc.php`; further entries (kinds of supplier)
 are added on liberty's Xref Lists page, and a picker that wants one kind passes `list=stock:<code>`. Requires liberty 5.1.6 and contact.
 
+## Supplier add dialog
+
+A component's Supplier tab adds a supplier row through liberty's `add_xref.php`, in its dialog. The group template `sup`
+resolves to `templates/xref/stockcomponent/add_sup_group.tpl` (supplier picker, part number, price, note; the item is fixed
+as `#SUP`), and `StockBase::xrefAddInDialog()` returns true for it so the dialog shows that form instead of opening a page.
+`StockBase::enrichXrefDisplay()` gives the picker its lookup (`lookup_contact.php`, `list=stock`);
+`edit_sup_fields.tpl` carries the same fields for edit. `StockBase::storeXref()` refuses a `#SUP` row without a supplier.
+`add_supplier.php` is the older separate page.

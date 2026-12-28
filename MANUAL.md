@@ -42,6 +42,11 @@ and **Stock history** lists every movement that touched it.
 
 **Create a Component** (or the edit icon on an existing one): give it a name and description, then
 use the tabs for its other details such as supplier and part number. Save with **Save Component**.
+
+The **Supplier** tab lists who sells it. **Add supplier** opens a small form in place: search for the supplier by name
+(only businesses marked as stock suppliers are found), then give the part number, the price and a note. A supplier row
+needs a supplier. The edit icon on a row opens the same form. The **Packaging** tab holds only what is unusual about
+how a component is counted or bought, such as a part size; most components have nothing there.
 Deleting a component also removes it from every kit it was part of, so you are asked to confirm.
 
 ### Quantity types
@@ -68,7 +73,9 @@ Click a kit to see it. **Create an Assembly** (or edit) has tabs for the kit's d
 
 The kit's parts list is the list of components and the quantity of each that go into one kit.
 
-- **Adding one part at a time:** use the edit tabs on the assembly.
+- **Adding one part at a time:** on the assembly's edit page, the **Bill of Material** tab has an add line at the
+  bottom: component name, quantity, quantity type and reference designators. A name that is not a component yet takes
+  you to the page that creates it. The cross at the end of a line removes it.
 - **Loading a whole list:** on the edit page use **Upload BOM** with a CSV whose columns are
   *Component, Order, Quantity, Size (SGL/PRT/SHT/VOL), Ref designators*. The page reports how many
   lines were loaded and how many skipped.
@@ -143,13 +150,18 @@ that yet, so it is reached as `add_requisition.php` in the Stock folder.
 ### Other movements
 
 **Add Movement** is the general form: choose the type, give a reference and, for an order or
-transfer, who it is from. Add lines by component, or add a whole kit and it adds that kit's parts for
-you. You can also upload one movement as a CSV file: first line is *supplier, reference, order date,
+transfer, who it is from. Saving a new movement without a file takes you straight to its edit page. There, the **Items** tab has an
+add line at the bottom: component name, quantity, quantity type, reference designators and a note; the cross at the end of
+a line deletes it. Or add a whole kit and it adds that kit's parts for you. You can also upload one movement as a CSV file: first line is *supplier, reference, order date,
 received date (optional)*, then one line per component: *name, quantity, optional quantity type*.
 
-On a build movement (prebuild or requisition) each kit has its own tab showing just its parts, with a
-whole-kit count you can change. Changing the count rescales the parts. Deleting or editing single
-lines on those tabs is for stock administrators only.
+On a build movement (prebuild or requisition) the **Assembly** tab lists the kits, each with a kit count box. Type a
+new count and press **Save** beside it: the page updates, every part is rescaled to the new count, and the earlier
+count stays in the movement's history. A count must be 1 or more; the cross at the end of a kit's line takes the kit off
+the movement, with its parts. Each kit also has its own tab showing just its parts. That tab is read-only: parts change
+only through the kit count.
+
+Stock levels count only current lines: a line that has been archived is left out of every level.
 
 ## Kitelves
 
