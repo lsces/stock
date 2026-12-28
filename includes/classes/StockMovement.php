@@ -493,6 +493,60 @@ class StockMovement extends LibertyContent {
 	}
 
 	/**
+	 * Take a kit off this movement: its Assembly row, with every earlier version of the kit count, and the component lines that were
+	 * made for it, so the components go back into stock. Lines are the quantity rows with the same entry_date as the Assembly row
+	 * (an empty one on older movements, found then by the kit's own components). Refused when another kit on the movement has the
+	 * same entry_date, since its lines could not be told apart.
+	 *
+	 * @param  int $pXrefId  the live Assembly row to remove
+	 * @return bool  false, with mErrors set, when nothing was removed
+	 */
+	public function removeAssembly( int $pXrefId ): bool {
+		$X   = BIT_DB_PREFIX;
+		$row = $this->mDb->getRow(
+			"SELECT `xref_id`, `xref`, `data`, `entry_date` FROM `{$X}liberty_xref`
+			 WHERE `xref_id` = ? AND `content_id` = ? AND `item` = 'ASSEMBLY' AND `end_date` IS NULL",
+			[ $pXrefId, $this->mContentId ]
+		);
+		if( !$row ) {
+			$this->mErrors['assembly'] = KernelTools::tra( 'That kit is no longer on this movement.' );
+			return false;
+		}
+		$types = "'SGL','PRT','SHT','VOL'";
+		$dated = $row['entry_date'] !== null && $row['entry_date'] !== '';
+		$sameEntry = $dated ? '`entry_date` = ?' : '`entry_date` IS NULL';
+		$bind      = $dated ? [ (int)$row['entry_date'] ] : [];
+		$others = (int)$this->mDb->getOne(
+			"SELECT COUNT(*) FROM `{$X}liberty_xref` WHERE `content_id` = ? AND `item` = 'ASSEMBLY' AND `end_date` IS NULL AND `xref_id` <> ? AND $sameEntry",
+			array_merge( [ $this->mContentId, $pXrefId ], $bind )
+		);
+		if( $others ) {
+			$this->mErrors['assembly'] = KernelTools::tra( 'Another kit on this movement has the same date, so its lines cannot be told apart. Remove the lines by hand.' );
+			return false;
+		}
+		$lineSql  = "`content_id` = ? AND `item` IN ($types) AND $sameEntry";
+		$lineBind = array_merge( [ $this->mContentId ], $bind );
+		if( !$dated ) {
+			// Older lines carry no date: only the kit's own components can be its lines.
+			if( ( $row['data'] ?? '' ) === 'stockcomponent' ) {
+				$lineSql  .= ' AND `xref` = ?';
+				$lineBind[] = (int)$row['xref'];
+			} else {
+				$lineSql  .= " AND `xref` IN ( SELECT b.`xref` FROM `{$X}liberty_xref` b WHERE b.`content_id` = ? AND b.`item` IN ($types) AND b.`end_date` IS NULL )";
+				$lineBind[] = (int)$row['xref'];
+			}
+		}
+		$this->StartTrans();
+		$this->mDb->query( "DELETE FROM `{$X}liberty_xref` WHERE $lineSql", $lineBind );
+		$this->mDb->query(
+			"DELETE FROM `{$X}liberty_xref` WHERE `content_id` = ? AND `item` = 'ASSEMBLY' AND `xref` = ? AND $sameEntry",
+			array_merge( [ $this->mContentId, (int)$row['xref'] ], $bind )
+		);
+		$this->CompleteTrans();
+		return true;
+	}
+
+	/**
 	 * Add one component line to this movement: an xref row under the quantity type (SGL, PRT, SHT or VOL) pointing at the
 	 * component, in the next free position. Used by the inline add on the edit page and by the older add page.
 	 *

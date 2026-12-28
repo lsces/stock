@@ -196,6 +196,21 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
 	die;
 
+} elseif( !empty( $_REQUEST['fRemoveAssembly'] ) && $gContent->isValid() ) {
+	// Take a kit off: its Assembly row and its lines together (the row's Delete icon, answered in JSON when posted by script).
+	$removed = false;
+	if( $gContent->hasExpungePermission() ) {
+		$removed = $gContent->removeAssembly( (int)( $_REQUEST['xref_id'] ?? 0 ) );
+		$removeError = (string)( reset( $gContent->mErrors ) ?: '' );
+	} else {
+		$removeError = KernelTools::tra( 'You do not have permission to remove a kit.' );
+	}
+	if( LibertyInlineSave::wants() ) {
+		LibertyInlineSave::reply( $removed, null, $removed, $removed ? '' : $removeError );
+	}
+	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+	die;
+
 } elseif( !empty( $_REQUEST['fAdjustAssembly'] ) && $gContent->isValid() ) {
 	$adjXrefId   = isset( $_REQUEST['xref_id'] ) && is_numeric( $_REQUEST['xref_id'] ) ? (int)$_REQUEST['xref_id'] : 0;
 	$newKitCount = isset( $_REQUEST['new_kit_count'] ) && is_numeric( $_REQUEST['new_kit_count'] ) && (float)$_REQUEST['new_kit_count'] >= 1

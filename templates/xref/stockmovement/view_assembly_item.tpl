@@ -29,5 +29,14 @@
 	{/if}
 </td>
 {include file="bitpackage:liberty/xref/dates_cell.tpl"}
-{include file="bitpackage:liberty/xref/action_icons.tpl"}
+{* A kit's quantity is changed in the box above, so the only other thing to do is take it off (its lines go with it). expunge=3 is what the in-place row action script follows. *}
+{if $xrefAllowEdit|default:false}
+<td>
+	{if $gContent->hasExpungePermission()}
+	<span class="actionicon" data-inline-actions="1">
+		{smartlink ititle="Remove this kit" ipackage="stock" ifile="edit_movement.php" biticon="user-trash" content_id=$gContent->mInfo.content_id xref_id=$xrefInfo.xref_id fRemoveAssembly=1 expunge=3 ionclick="return confirm('{tr}Remove this kit and its component lines?{/tr}')"}
+	</span>
+	{/if}
+</td>
+{/if}
 {/strip}

@@ -52,8 +52,6 @@
 {/form}
 {/if}
 
-{/legend}
-{/jstab}
 {if $xrefAllowAdd && $itemListJson}
 <script>
 (function($) {
@@ -80,7 +78,7 @@
 		$dd.show();
 	});
 
-	$(document).on('mousedown', '#asm_add_dropdown a', function(e) {
+	$dd.on('mousedown', 'a', function(e) {
 		e.preventDefault();
 		$input.val($(this).data('text'));
 		$hidden.val($(this).data('id'));
@@ -113,3 +111,5 @@
 }(jQuery));
 </script>
 {/if}
+{/legend}
+{/jstab}
