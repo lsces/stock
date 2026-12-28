@@ -4,7 +4,7 @@
 		<div class="floaticon hidden-print">
 			<button type="button" class="btn btn-link" onclick="window.print()">{biticon ipackage="icons" iname="document-print" iexplain="Print"}</button>
 			{if $showShortages}
-			<a class="btn btn-link"
+			<a class="btn btn-link" title="{tr}Download CSV: part number and the quantity to order, one section per supplier{/tr}"
 				href="{$smarty.const.STOCK_PKG_URL}list_stock.php?shortages=1{if $assemblyContentId}&amp;assembly_content_id={$assemblyContentId|escape:'url'}&amp;kit_count={$kitCount|escape:'url'}{/if}{if $filterUserId}&amp;user_id={$filterUserId|escape:'url'}{/if}&amp;format=csv">{biticon ipackage="icons" iname="text-csv" iexplain="Download CSV"}</a>
 			{if $gBitUser->hasPermission('p_stock_create')}
 			<a class="btn btn-link"
@@ -71,6 +71,7 @@
 					<th>{tr}Type{/tr}</th>
 					<th class="text-right">{tr}Stock{/tr}</th>
 					{if $showBom}<th class="text-right">{tr}Remaining{/tr}</th>{/if}
+					{if $showShortages}<th class="text-right">{tr}Short{/tr}</th><th class="text-right">{tr}Pack{/tr}</th><th class="text-right">{tr}Order{/tr}</th><th class="text-right">{tr}Units{/tr}</th>{/if}
 				</tr>
 			</thead>
 			<tbody>
@@ -97,6 +98,12 @@
 						<td class="text-right">{if $qtype eq 'PRT' && $row.part_size > 0}{math equation="l/p" l=$row.level p=$row.part_size format="%.2f"}{elseif $qtype eq 'SHT'}{$row.level|string_format:"%.2f"}{else}{$row.level|string_format:"%.0f"}{/if}</td>
 						{if $showBom}
 							<td class="text-right{if $remaining < 0} text-danger{/if}">{if $qtype eq 'PRT' && $row.part_size > 0}{math equation="r/p" r=$remaining p=$row.part_size format="%.2f"}{elseif $qtype eq 'SHT'}{$remaining|string_format:"%.2f"}{else}{$remaining|string_format:"%.0f"}{/if}</td>
+						{/if}
+						{if $showShortages}
+							<td class="text-right">{if $row.short > 0}{if $qtype eq 'SHT'}{$row.short|string_format:"%.2f"}{else}{$row.short|string_format:"%.0f"}{/if}{/if}</td>
+							<td class="text-right">{if $qtype eq 'PRT' && $row.part_size > 0}{$row.part_size|string_format:"%g"}{elseif $qtype eq 'SGL' && $comp.multiple_of > 1}&times;{$comp.multiple_of|string_format:"%g"}{elseif $qtype eq 'SGL' && $comp.pack_size > 1}{$comp.pack_size|string_format:"%g"}{/if}</td>
+							<td class="text-right">{if $row.order > 0}<strong>{$row.order|string_format:"%g"}</strong>{/if}</td>
+							<td class="text-right">{if $row.units > 0}{$row.units|string_format:"%g"}{/if}</td>
 						{/if}
 					</tr>
 					{/foreach}

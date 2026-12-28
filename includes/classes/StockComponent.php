@@ -133,6 +133,64 @@ class StockComponent extends StockBase {
 	}
 
 	/**
+	 * What to order to cover a shortage: the quantity in orderable units (packs, or pieces of a part held by length) and what
+	 * arrives in stock units. A part counted by length (PRT) is ordered in whole pieces of its part size; anything with a pack size above
+	 * 1 (the PCK item: the supplier's pack) in whole packs; a single unit sold only in multiples (the MULTI item, plugs by 5) in singles
+	 * rounded up to a multiple, which is what is typed in the order as well as what arrives; any other single in whole units; sheets and
+	 * volumes as they are. MULTI wins over PCK when a part has both.
+	 *
+	 * @param  float      $pShort     how much is short, in stock units (parts, singles, sheets, volume)
+	 * @param  string     $pType      quantity type of the line: SGL, PRT, SHT or VOL
+	 * @param  float|null $pPackSize  the component's PCK, singles per pack
+	 * @param  float|null $pPartSize  the component's PRT size, parts per piece
+	 * @param  float|null $pMultiple  the component's MULTI: sold singly but only in multiples of this many
+	 * @return array  [ 'order' => number to order, 'units' => stock units that arrive ]
+	 */
+	public static function orderQuantity( float $pShort, string $pType, ?float $pPackSize = null, ?float $pPartSize = null, ?float $pMultiple = null ): array {
+		if( $pShort <= 0 ) {
+			return [ 'order' => 0.0, 'units' => 0.0 ];
+		}
+		$eps = 1e-9;
+		if( $pType === 'PRT' && $pPartSize > 0 ) {
+			$order = ceil( $pShort / $pPartSize - $eps );
+			return [ 'order' => $order, 'units' => $order * $pPartSize ];
+		}
+		if( $pType === 'SGL' ) {
+			if( $pMultiple > 1 ) {
+				// counted in singles, rounded up to a multiple: what is typed in the order is what arrives
+				$units = ceil( $pShort / $pMultiple - $eps ) * $pMultiple;
+				return [ 'order' => $units, 'units' => $units ];
+			}
+			if( $pPackSize > 1 ) {
+				$order = ceil( $pShort / $pPackSize - $eps );
+				return [ 'order' => $order, 'units' => $order * $pPackSize ];
+			}
+			$order = ceil( $pShort - $eps );
+			return [ 'order' => $order, 'units' => $order ];
+		}
+		return [ 'order' => $pShort, 'units' => $pShort ];
+	}
+
+	/**
+	 * The reverse of orderQuantity(): the stock units that arrive for a quantity as it was ordered. A part held by length ordered in pieces
+	 * arrives as parts (pieces x part size); a single ordered in packs as singles (packs x pack size); a single with Multiples of, and
+	 * anything else, as the number given.
+	 *
+	 * @param  float      $pOrdered   the quantity as ordered
+	 * @param  string     $pType      SGL, PRT, SHT or VOL
+	 * @return float  stock units
+	 */
+	public static function unitsFromOrder( float $pOrdered, string $pType, ?float $pPackSize = null, ?float $pPartSize = null, ?float $pMultiple = null ): float {
+		if( $pType === 'PRT' && $pPartSize > 0 ) {
+			return $pOrdered * $pPartSize;
+		}
+		if( $pType === 'SGL' && !( $pMultiple > 1 ) && $pPackSize > 1 ) {
+			return $pOrdered * $pPackSize;
+		}
+		return $pOrdered;
+	}
+
+	/**
 	 * @return bool TRUE when mContentId refers to a real liberty_content row of this
 	 *              content type — not just an id that looks syntactically valid.
 	 */

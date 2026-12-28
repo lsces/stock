@@ -65,11 +65,19 @@ if( $assemblyContentId ) {
 					(SELECT FIRST 1 sup.`xkey`
 					 FROM `{$X}liberty_xref` sup
 					 WHERE sup.`content_id` = lc.`content_id` AND sup.`item` = '#SUP'
-					 ORDER BY sup.`xorder`) AS part_number,
+					 ORDER BY sup.`xorder`, sup.`xref_id`) AS part_number,
 					(SELECT FIRST 1 sup.`xref`
 					 FROM `{$X}liberty_xref` sup
 					 WHERE sup.`content_id` = lc.`content_id` AND sup.`item` = '#SUP'
-					 ORDER BY sup.`xorder`) AS supplier_contact_id,
+					 ORDER BY sup.`xorder`, sup.`xref_id`) AS supplier_contact_id,
+					(SELECT FIRST 1 CAST(pk.`xkey` AS DOUBLE PRECISION)
+					 FROM `{$X}liberty_xref` pk
+					 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PCK'
+					   AND pk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS pack_size,
+					(SELECT FIRST 1 CAST(mk.`xkey` AS DOUBLE PRECISION)
+					 FROM `{$X}liberty_xref` mk
+					 WHERE mk.`content_id` = lc.`content_id` AND mk.`item` = 'MULTI'
+					   AND mk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS multiple_of,
 					(SELECT FIRST 1 CAST(pk.`xkey` AS DOUBLE PRECISION)
 					 FROM `{$X}liberty_xref` pk
 					 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PRT'
@@ -115,7 +123,19 @@ if( $assemblyContentId ) {
 					(SELECT FIRST 1 sup.`xkey`
 					 FROM `{$X}liberty_xref` sup
 					 WHERE sup.`content_id` = lc.`content_id` AND sup.`item` = '#SUP'
-					 ORDER BY sup.`xorder`) AS part_number,
+					 ORDER BY sup.`xorder`, sup.`xref_id`) AS part_number,
+					(SELECT FIRST 1 sup.`xref`
+					 FROM `{$X}liberty_xref` sup
+					 WHERE sup.`content_id` = lc.`content_id` AND sup.`item` = '#SUP'
+					 ORDER BY sup.`xorder`, sup.`xref_id`) AS supplier_contact_id,
+					(SELECT FIRST 1 CAST(pk.`xkey` AS DOUBLE PRECISION)
+					 FROM `{$X}liberty_xref` pk
+					 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PCK'
+					   AND pk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS pack_size,
+					(SELECT FIRST 1 CAST(mk.`xkey` AS DOUBLE PRECISION)
+					 FROM `{$X}liberty_xref` mk
+					 WHERE mk.`content_id` = lc.`content_id` AND mk.`item` = 'MULTI'
+					   AND mk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS multiple_of,
 					(SELECT FIRST 1 CAST(pk.`xkey` AS DOUBLE PRECISION)
 					 FROM `{$X}liberty_xref` pk
 					 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PRT'
@@ -154,6 +174,8 @@ foreach( $rows as $row ) {
 			'data'        => $row['data'],
 			'part_number' => $row['part_number'],
 			'supplier_contact_id' => $row['supplier_contact_id'] !== null ? (int)$row['supplier_contact_id'] : null,
+			'pack_size'   => $row['pack_size'] !== null ? (float)$row['pack_size'] : null,
+			'multiple_of' => $row['multiple_of'] !== null ? (float)$row['multiple_of'] : null,
 			'display_url' => STOCK_PKG_URL.'view_component.php?content_id='.$cid,
 			'bom_group'   => $bomXorder !== null ? (int)floor( $bomXorder / 1000 ) : null,
 			'stock'       => [],
@@ -177,6 +199,17 @@ if( $showShortages ) {
 		}
 		return false;
 	} );
+	// What each short line needs ordering: the shortfall, in packs (or pieces) and in stock units that arrive
+	foreach( $stockList as &$comp ) {
+		foreach( $comp['stock'] as $qtype => &$row ) {
+			$row['short'] = max( 0.0, $assemblyContentId && $row['bom_qty'] !== null
+				? $row['bom_qty'] * $kitCount - $row['level']
+				: -$row['level'] );
+			$row += StockComponent::orderQuantity( $row['short'], $qtype, $comp['pack_size'] ?? null, $row['part_size'] ?? null, $comp['multiple_of'] ?? null );
+		}
+		unset( $row );
+	}
+	unset( $comp );
 }
 
 // Assembly selector list
@@ -258,10 +291,9 @@ if( $showShortages && isset( $_REQUEST['format'] ) && $_REQUEST['format'] === 'c
 			$currentLabel = $label;
 		}
 		foreach( $comp['stock'] as $qtype => $row ) {
-			$qty = $qtype === 'PRT' && $row['part_size'] > 0
-				? abs( $row['level'] ) / $row['part_size']
-				: abs( $row['level'] );
-			fputcsv( $out, [ $comp['part_number'], $qty ], ',', '"', '' );
+			if( $row['order'] > 0 ) {
+				fputcsv( $out, [ $comp['part_number'], $row['order'] + 0 ], ',', '"', '' );
+			}
 		}
 	}
 	fclose( $out );

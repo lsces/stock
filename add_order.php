@@ -154,6 +154,10 @@ if( $fromPost ) {
 						(SELECT FIRST 1 CAST(pk.`xkey` AS DOUBLE PRECISION)
 						 FROM `{$X}liberty_xref` pk
 						 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PCK') AS pack_size,
+						(SELECT FIRST 1 CAST(mk.`xkey` AS DOUBLE PRECISION)
+						 FROM `{$X}liberty_xref` mk
+						 WHERE mk.`content_id` = lc.`content_id` AND mk.`item` = 'MULTI'
+						   AND mk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS multiple_of,
 						(SELECT SUM( CASE WHEN EXISTS (
 								SELECT 1 FROM `{$X}liberty_xref` r
 								WHERE r.`content_id` = mx.`content_id` AND r.`item` IN ($inTypes)
@@ -190,6 +194,10 @@ if( $fromPost ) {
 						(SELECT FIRST 1 CAST(pk.`xkey` AS DOUBLE PRECISION)
 						 FROM `{$X}liberty_xref` pk
 						 WHERE pk.`content_id` = lc.`content_id` AND pk.`item` = 'PCK') AS pack_size,
+						(SELECT FIRST 1 CAST(mk.`xkey` AS DOUBLE PRECISION)
+						 FROM `{$X}liberty_xref` mk
+						 WHERE mk.`content_id` = lc.`content_id` AND mk.`item` = 'MULTI'
+						   AND mk.`xkey` SIMILAR TO '[0-9]+([.][0-9]+)?') AS multiple_of,
 						SUM( CASE WHEN EXISTS (
 							SELECT 1 FROM `{$X}liberty_xref` r
 							WHERE r.`content_id` = x.`content_id` AND r.`item` IN ($inTypes)
@@ -218,6 +226,8 @@ if( $fromPost ) {
 				'content_id'  => $cid,
 				'title'       => $row['title'],
 				'part_number' => $row['part_number'],
+				'pack_size'   => $row['pack_size'] !== null ? (float)$row['pack_size'] : null,
+				'multiple_of' => $row['multiple_of'] !== null ? (float)$row['multiple_of'] : null,
 			];
 		}
 		$stockList[$cid]['stock'][$row['qty_type']] = [
@@ -237,7 +247,8 @@ if( $fromPost ) {
 				'title'        => $comp['title'],
 				'part_number'  => $comp['part_number'],
 				'qty_type'     => $qtype,
-				'qty'          => $shortage,
+				// the order is in whole packs: what arrives is the shortage rounded up to the supplier's pack
+				'qty'          => StockComponent::orderQuantity( $shortage, $qtype, $comp['pack_size'] ?? null, null, $comp['multiple_of'] ?? null )['units'],
 			];
 		}
 	}
