@@ -127,11 +127,34 @@ kinds of supplier, such as *Printed circuit boards*, under **Liberty admin > Xre
 1. Open **Stock Levels**. Optionally pick a kit in the box at the top and a number of kits, to see
    what building that many would need.
 2. Tick **Shortages only** and press **Go**. You now see just the components that are short, with the
-   BOM quantity, current stock and what would remain.
-3. Use the **Download CSV** icon if you want the list in a spreadsheet.
-4. Use **Create Order**. The shortages become the lines of a new order, which you complete with a
-   supplier (start typing a contact's name), an ordered date and any quantities you want to change.
-   The cross at the end of a line removes it. Press **Create Order**.
+   BOM quantity, current stock and what would remain. Four more columns say what to buy: **Short** (how
+   many you are short), **Pack** (the component's *Pack size* on its Packaging tab, or the part size for something held
+   by length; *x5* means *Multiples of 5*), **Order** (what to type into the supplier's order: whole packs or pieces, so 35
+   resistors short of a pack of 100 is 1) and **Units** (what that brings into stock: 100). A part the supplier sells singly but only
+   in multiples, such as plugs by 5, has *Multiples of* 5 on its Packaging tab instead: 12 short is ordered as 15, and Order and
+   Units are both 15. Where a part has both, Multiples of is used.
+3. Use **Create Order**. The shortages become the lines of a new order, which you complete with a
+   supplier (start typing a contact's name), an ordered date and any quantities you want to change. The
+   quantities are in units, already rounded up to whole packs. The cross at the end of a line removes it.
+   Press **Create Order**.
+
+### Ordering on a supplier's own site, then recording the order
+
+The **Download CSV** icon gives one section per supplier: a line *supplier code, REF, today's date*, then one line per part:
+*supplier part number, quantity to order*. A component goes under its first supplier on its Supplier tab, with that supplier's
+part number; a component with no part number is left out.
+
+1. **To order:** copy the lines of one supplier's section into that supplier's quick order (paste *part number, quantity*). If a
+   part is out of stock, change the part code, or the quantity, as the supplier needs.
+2. **To record the order:** edit the same file to what you actually ordered (the part codes you really used, the quantities) and
+   keep one supplier's section. Change the first line to *supplier code, your order reference, order date* in place of `REF` and
+   today's date. Then **Add Movement**, give the type Order and upload the file, or upload it on an existing movement.
+3. **Quantities are as ordered.** On an order movement the upload turns them into stock units: a part with a Pack size is
+   multiplied by it (1 pack of 100 becomes 100), a part held by length by its part size; a part with Multiples of, or neither, is
+   loaded as given. The result line says how many were multiplied. Other movement types, a transfer for example, load as given.
+4. A line is matched by the component's name, or by the supplier part number when the supplier code in the first line is a
+   supplier in the system. A line that cannot be matched is reported and skipped, so a part ordered under a new code needs that
+   code added on the component's Supplier tab first. Check the numbers reported after the upload.
 
 ### Building a kit (prebuild)
 

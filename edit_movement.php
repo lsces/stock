@@ -60,6 +60,7 @@ function loadMovementCsv( StockMovement $pMovement, array $pQtyTypes ): void {
 	$gBitSmarty->assign( 'csvLoaded',  $result['loaded'] );
 	$gBitSmarty->assign( 'csvSkipped', $result['skipped'] );
 	$gBitSmarty->assign( 'csvErrors',  $result['errors'] );
+	$gBitSmarty->assign( 'csvPacked',  $result['packed'] ?? 0 );
 }
 
 if( !empty( $_REQUEST['fSave'] ) ) {

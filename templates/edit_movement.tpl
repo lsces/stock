@@ -178,6 +178,7 @@
 				<div class="alert alert-info">
 					{tr}Loaded{/tr}: <strong>{$csvLoaded}</strong>
 					{if $csvSkipped} &nbsp; {tr}Skipped{/tr}: <strong>{$csvSkipped}</strong>{/if}
+					{if $csvPacked|default:0} &nbsp; {tr}Multiplied by the pack size or part size{/tr}: <strong>{$csvPacked}</strong>{/if}
 				</div>
 				{if $csvErrors}
 					<ul class="text-warning">

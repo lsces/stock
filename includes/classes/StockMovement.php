@@ -884,7 +884,8 @@ class StockMovement extends LibertyContent {
 	 * @return array{loaded:int, skipped:int, errors:string[]}
 	 */
 	public function importCsv( array $pQtyTypes ): array {
-		$result = [ 'loaded' => 0, 'skipped' => 0, 'errors' => [] ];
+		$result = [ 'loaded' => 0, 'skipped' => 0, 'errors' => [], 'packed' => 0 ];
+		$isPurchase = null;
 		$file   = $_FILES['csv_file'] ?? null;
 		if( !$file || $file['error'] !== UPLOAD_ERR_OK ) {
 			return $result;
@@ -1007,6 +1008,30 @@ class StockMovement extends LibertyContent {
 				) ?: 'SGL';
 			}
 
+			// A purchase is typed in what the supplier counts (packs, pieces), as in the order CSV from the shortages list: the lines go in as
+			// stock units. Other movements (a transfer, say) are already in units.
+			if( $isPurchase === null ) {
+				$refItem    = $this->mDb->getOne(
+					"SELECT `item` FROM `".BIT_DB_PREFIX."liberty_xref` WHERE `content_id` = ? AND `item` IN (".self::sqlTypes( self::REF_TYPES ).") ORDER BY `xorder`",
+					[ $this->mContentId ]
+				);
+				$isPurchase = in_array( $refItem, self::PURCHASE_TYPES, true );
+			}
+			if( $isPurchase ) {
+				$sizes = [];
+				foreach( $this->mDb->getAll(
+					"SELECT x.`item`, x.`xkey` FROM `".BIT_DB_PREFIX."liberty_xref` x
+					 WHERE x.`content_id` = ? AND x.`item` IN ('PCK','MULTI','PRT') AND ".\Bitweaver\Liberty\LibertyXref::currentSql( 'x' ),
+					[ (int)$contentId ]
+				) as $sizeRow ) {
+					$sizes[$sizeRow['item']] = is_numeric( $sizeRow['xkey'] ) ? (float)$sizeRow['xkey'] : null;
+				}
+				$units = StockComponent::unitsFromOrder( $qty, $qtySrc, $sizes['PCK'] ?? null, $sizes['PRT'] ?? null, $sizes['MULTI'] ?? null );
+				if( abs( $units - $qty ) > 1e-9 ) {
+					$result['packed']++;
+					$qty = $units;
+				}
+			}
 			$itemHash = [ 'content_id' => $this->mContentId, 'item' => $qtySrc, 'xref' => (int)$contentId, 'xkey' => $qty, 'xorder' => $nextXorder ];
 			$this->storeXref( $itemHash );
 			$nextXorder++;

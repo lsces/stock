@@ -17,7 +17,14 @@ Entry points follow `verb_contenttype.php`:
 
 `list_stock.php` — stock levels from movement xrefs. Shortages filter (`?shortages=1`) works
 on both main list (level < 0) and BOM view (remaining < 0). Shortages view has floaticon icons
-for Print, CSV export (`?format=csv`, part_number + qty, skips blanks), and Create Order.
+for Print, CSV export and Create Order. The CSV (`?shortages=1&format=csv`) has one section per supplier: `<SCREF or title or Unknown>,REF,<dd/mm/yy>`,
+then `<part_number>,<quantity>`; a component goes under its first `#SUP` row (`xorder`, then `xref_id`, the same row for the part number and the
+supplier), and one with no part number is skipped. the quantity is `order` (packs or pieces to buy). `importCsv()` takes a single movement per file and, for a
+`PURCHASE_TYPES` movement, converts each line from the ordered quantity to stock units with `StockComponent::unitsFromOrder()` (PCK, PRT; MULTI as given). Both come from
+`StockComponent::orderQuantity()`: shortfall = BOM quantity x kits - level when a kit is chosen, else -level; a `PRT` is ordered in whole
+pieces of its part size, an `SGL` with a `MULTI` ("Multiples of", sold singly in multiples, plugs by 5) in singles rounded up to a multiple (order and
+units are the same number), an `SGL` with a `PCK` above 1 in whole packs of it, an `SGL` without either in whole units, `SHT` and `VOL` as they
+are. `add_order.php` uses the same function for its line quantities.
 
 ## Template structure
 
