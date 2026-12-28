@@ -54,19 +54,7 @@ if( !empty( $_REQUEST['fCreate'] ) ) {
 					'fAddXref'   => 1,
 				];
 				$movement->storeXref( $pbldHash );
-				$assemblyHash = [
-					'content_id' => $movement->mContentId,
-					'item'       => 'ASSEMBLY',
-					'xref'       => $targetContentId,
-					'xkey'       => (string)$kitCount,
-					'xkey_ext'   => $targetRow['title'],
-					'edit'       => 'stockassembly',
-					'fAddXref'   => 1,
-				];
-				$movement->storeXref( $assemblyHash );
-				// Every exploded line carries the ASSEMBLY row's own entry_date - the BOM tab and
-				// rescaleFromAssembly() match on it, and a per-line auto-stamp splits across seconds.
-				$movement->explodeFromAssembly( $targetContentId, $kitCount, array_column( $movement->mXrefInfo->mGroups['assembly']->mXrefs ?? [], 'entry_date', 'xref_id' )[ $assemblyHash['xref_id'] ] ?? null );
+				$movement->addAssembly( $targetContentId, $kitCount );
 				header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$movement->mContentId );
 				die;
 			}

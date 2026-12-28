@@ -38,7 +38,6 @@ if( !empty( $_REQUEST['fCreate'] ) ) {
 			[ $targetContentId ]
 		);
 		$targetGuid  = $targetRow['content_type_guid'] ?? null;
-		$targetTitle = $targetRow['title'] ?? '';
 		if( !$targetGuid ) {
 			$errors[] = KernelTools::tra( 'Item not found.' );
 		} else {
@@ -64,32 +63,7 @@ if( !empty( $_REQUEST['fCreate'] ) ) {
 					}
 				}
 				$movement->storeXref( $reqnHash );
-				$assemblyHash = [
-					'content_id' => $movement->mContentId,
-					'item'       => 'ASSEMBLY',
-					'xref'       => $targetContentId,
-					'xkey'       => (string)$kitCount,
-					'xkey_ext'   => $targetTitle,
-					'edit'       => $targetGuid,
-					'fAddXref'   => 1,
-				];
-				$movement->storeXref( $assemblyHash );
-				if( $targetGuid === 'stockassembly' ) {
-					// Lines carry the ASSEMBLY row's own entry_date (see add_prebuild.php).
-					$movement->explodeFromAssembly( $targetContentId, $kitCount, array_column( $movement->mXrefInfo->mGroups['assembly']->mXrefs ?? [], 'entry_date', 'xref_id' )[ $assemblyHash['xref_id'] ] ?? null );
-				} else {
-					// Single component — one SGL quantity row
-					$qtyHash = [
-						'content_id' => $movement->mContentId,
-						'item'       => 'SGL',
-						'xref'       => $targetContentId,
-						'xkey'       => (string)$kitCount,
-						'xorder'     => 1,
-						'fAddXref'   => 1,
-					];
-					$qtyHash['entry_date'] = array_column( $movement->mXrefInfo->mGroups['assembly']->mXrefs ?? [], 'entry_date', 'xref_id' )[ $assemblyHash['xref_id'] ] ?? null;
-					$movement->storeXref( $qtyHash );
-				}
+				$movement->addAssembly( $targetContentId, $kitCount );
 				header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$movement->mContentId );
 				die;
 			}

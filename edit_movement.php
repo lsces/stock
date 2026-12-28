@@ -53,6 +53,15 @@ function parseMovementDate( string $s ): int {
 	return count( $parts ) === 3 ? gmmktime( 0, 0, 0, $parts[1], $parts[2], $parts[0] ) : 0;
 }
 
+// Loads the uploaded CSV into the movement and tells the page how it went
+function loadMovementCsv( StockMovement $pMovement, array $pQtyTypes ): void {
+	global $gBitSmarty;
+	$result = $pMovement->importCsv( $pQtyTypes );
+	$gBitSmarty->assign( 'csvLoaded',  $result['loaded'] );
+	$gBitSmarty->assign( 'csvSkipped', $result['skipped'] );
+	$gBitSmarty->assign( 'csvErrors',  $result['errors'] );
+}
+
 if( !empty( $_REQUEST['fSave'] ) ) {
 	$isNew = !$gContent->isValid();
 	if( $gContent->store( $_REQUEST ) ) {
@@ -93,10 +102,7 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 			$gContent->mInfo['event_time'] = $ts;
 		}
 		if( $isNew && !empty( $_FILES['csv_file']['tmp_name'] ) && $_FILES['csv_file']['error'] === UPLOAD_ERR_OK ) {
-			$csvResult = $gContent->importCsv( $qtyTypes );
-			$gBitSmarty->assign( 'csvLoaded',  $csvResult['loaded'] );
-			$gBitSmarty->assign( 'csvSkipped', $csvResult['skipped'] );
-			$gBitSmarty->assign( 'csvErrors',  $csvResult['errors'] );
+			loadMovementCsv( $gContent, $qtyTypes );
 		} else {
 			// A new movement goes on to its edit page, where its lines are added; a saved change goes back to the view
 			header( 'Location: '.( $isNew ? $gContent->getEditUrl() : $gContent->getDisplayUrl() ) );
@@ -116,10 +122,7 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 	} else {
 		$origName = preg_replace( '/[^a-zA-Z0-9_-]/', '_', pathinfo( $file['name'], PATHINFO_FILENAME ) );
 		copy( $file['tmp_name'], STOCK_IMPORT_PATH . $origName . '_move_' . $gContent->mContentId . '.csv' );
-		$csvResult = $gContent->importCsv( $qtyTypes );
-		$gBitSmarty->assign( 'csvLoaded',  $csvResult['loaded'] );
-		$gBitSmarty->assign( 'csvSkipped', $csvResult['skipped'] );
-		$gBitSmarty->assign( 'csvErrors',  $csvResult['errors'] );
+		loadMovementCsv( $gContent, $qtyTypes );
 	}
 
 } elseif( !empty( $_REQUEST['fAddComponent'] ) && $gContent->isValid() ) {
@@ -135,168 +138,44 @@ if( !empty( $_REQUEST['fSave'] ) ) {
 			die;
 		}
 		if( $gContent->addComponentLine( $compId, (string)( $_REQUEST['item'] ?? 'SGL' ), (string)( $_REQUEST['xkey'] ?? '' ), $_REQUEST['xkey_ext'] ?? null, $_REQUEST['edit'] ?? null ) ) {
-			header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+			header( 'Location: '.$gContent->getEditUrl() );
 			die;
 		}
 		$lineErrors = array_values( $gContent->mErrors );
 	}
 
 } elseif( !empty( $_REQUEST['fAddAssembly'] ) && $gContent->isValid() ) {
-	$targetContentId = isset( $_REQUEST['assembly_content_id'] ) && is_numeric( $_REQUEST['assembly_content_id'] )
-	                   ? (int)$_REQUEST['assembly_content_id'] : 0;
-	$kitCount        = isset( $_REQUEST['kit_count'] ) && is_numeric( $_REQUEST['kit_count'] ) && (float)$_REQUEST['kit_count'] > 0
-	                   ? (float)$_REQUEST['kit_count'] : 1;
-	if( $targetContentId ) {
-		$targetRow = $gBitDb->getRow(
-			"SELECT `content_type_guid`, `title` FROM `".BIT_DB_PREFIX."liberty_content`
-			 WHERE `content_id` = ? AND `content_type_guid` IN ('stockassembly','stockcomponent')",
-			[ $targetContentId ]
-		);
-		if( $targetRow ) {
-			$assemblyHash = [
-				'content_id' => $gContent->mContentId,
-				'item'       => 'ASSEMBLY',
-				'xref'       => $targetContentId,
-				'xkey'       => (string)$kitCount,
-				'xkey_ext'   => $targetRow['title'],
-				'edit'       => $targetRow['content_type_guid'],
-				'fAddXref'   => 1,
-			];
-			$gContent->storeXref( $assemblyHash );
-			if( $targetRow['content_type_guid'] === 'stockassembly' ) {
-				// Stamp every exploded BOM line with the ASSEMBLY xref's own entry_date so
-				// rescaleFromAssembly() can later tell this assembly's lines apart from
-				// another assembly's, should the movement ever gain a second one.
-				$assemblyEntryDate = array_column( $gContent->mXrefInfo->mGroups['assembly']->mXrefs ?? [], 'entry_date', 'xref_id' )[ $assemblyHash['xref_id'] ] ?? null;
-				$gContent->explodeFromAssembly( $targetContentId, $kitCount, $assemblyEntryDate );
-			} else {
-				// Same entry_date stamp as the assembly branch — keeps this component's own
-				// SGL line correctly scoped for syncComponentQuantity() to find later.
-				$componentEntryDate = array_column( $gContent->mXrefInfo->mGroups['assembly']->mXrefs ?? [], 'entry_date', 'xref_id' )[ $assemblyHash['xref_id'] ] ?? null;
-				$nextXorder = (int)$gBitDb->getOne(
-					"SELECT COALESCE( MAX(x.`xorder`) + 1, 1 ) FROM `".BIT_DB_PREFIX."liberty_xref` x
-					 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL')",
-					[ $gContent->mContentId ]
-				) ?: 1;
-				$qtyHash = [
-					'content_id' => $gContent->mContentId,
-					'item'       => 'SGL',
-					'xref'       => $targetContentId,
-					'xkey'       => (string)$kitCount,
-					'xorder'     => $nextXorder,
-					'fAddXref'   => 1,
-				];
-				if( $componentEntryDate !== null ) {
-					$qtyHash['entry_date'] = $componentEntryDate;
-				}
-				$gContent->storeXref( $qtyHash );
-			}
-		}
-	}
-	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+	$gContent->addAssembly( (int)( $_REQUEST['assembly_content_id'] ?? 0 ), is_numeric( $_REQUEST['kit_count'] ?? null ) ? (float)$_REQUEST['kit_count'] : 1 );
+	header( 'Location: '.$gContent->getEditUrl() );
 	die;
 
 } elseif( !empty( $_REQUEST['fRemoveAssembly'] ) && $gContent->isValid() ) {
 	// Take a kit off: its Assembly row and its lines together (the row's Delete icon, answered in JSON when posted by script).
-	$removed = false;
 	if( $gContent->hasExpungePermission() ) {
-		$removed = $gContent->removeAssembly( (int)( $_REQUEST['xref_id'] ?? 0 ) );
-		$removeError = (string)( reset( $gContent->mErrors ) ?: '' );
+		$done  = $gContent->removeAssembly( (int)( $_REQUEST['xref_id'] ?? 0 ) );
+		$error = (string)( reset( $gContent->mErrors ) ?: '' );
 	} else {
-		$removeError = KernelTools::tra( 'You do not have permission to remove a kit.' );
+		$done  = false;
+		$error = KernelTools::tra( 'You do not have permission to remove a kit.' );
 	}
 	if( LibertyInlineSave::wants() ) {
-		LibertyInlineSave::reply( $removed, null, $removed, $removed ? '' : $removeError );
+		LibertyInlineSave::reply( $done, null, $done, $done ? '' : $error );
 	}
-	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+	header( 'Location: '.$gContent->getEditUrl() );
 	die;
 
 } elseif( !empty( $_REQUEST['fAdjustAssembly'] ) && $gContent->isValid() ) {
-	$adjXrefId   = isset( $_REQUEST['xref_id'] ) && is_numeric( $_REQUEST['xref_id'] ) ? (int)$_REQUEST['xref_id'] : 0;
-	$newKitCount = isset( $_REQUEST['new_kit_count'] ) && is_numeric( $_REQUEST['new_kit_count'] ) && (float)$_REQUEST['new_kit_count'] >= 1
-	               ? (float)$_REQUEST['new_kit_count'] : 0;
-	$kitSaved    = false;
-	if( $adjXrefId && $newKitCount > 0 ) {
-		// Find the assembly xref via the object layer
-		$gContent->loadXrefInfo();
-		$asmGroup  = $gContent->mXrefInfo->mGroups['assembly'] ?? null;
-		$foundXref = null;
-		if( $asmGroup ) {
-			foreach( $asmGroup->mXrefs as $xr ) {
-				if( (int)$xr['xref_id'] === $adjXrefId ) {
-					$foundXref = $xr;
-					break;
-				}
-			}
-		}
-		if( $foundXref ) {
-			$asmContentId = (int)$foundXref['xref'];
-			$oldKitCount  = (float)$foundXref['xkey'];
-			if( abs( $newKitCount - $oldKitCount ) > 0.0001 && $asmContentId ) {
-				if( ($foundXref['data'] ?? '') === 'stockcomponent' ) {
-					$gContent->syncComponentQuantity( $asmContentId, $newKitCount, $foundXref['entry_date'] ?? null );
-				} else {
-					$gContent->rescaleFromAssembly( $asmContentId, $newKitCount, $foundXref['entry_date'] ?? null );
-				}
-				// Update the ASSEMBLY xref kit count — pass all fields so verify() can
-				// identify the item correctly for the UPDATE path; xorder must be passed
-				// explicitly or verify() zeroes it on the UPDATE path.
-				$kitHash = [
-					'xref_id'    => $adjXrefId,
-					'content_id' => $gContent->mContentId,
-					'item'       => 'ASSEMBLY',
-					'xref'       => $asmContentId,
-					'xkey'       => (string)$newKitCount,
-					'xkey_ext'   => (string)$foundXref['xkey_ext'],
-					'edit'       => (string)$foundXref['data'],
-					'xorder'     => (int)$foundXref['xorder'],
-				];
-				// The component lines of this entry are found by the assembly row's entry_date (empty on older rows), so the new
-				// version carries its predecessor's date, empty or not; a store would stamp today on it otherwise, and the next
-				// change would find no lines to rescale and add them again.
-				$kitHash['entry_date'] = ( $foundXref['entry_date'] ?? '' ) !== '' ? $foundXref['entry_date'] : null;
-				$kitSaved = $gContent->storeXref( $kitHash );
-			} else {
-				$kitSaved = true;
-			}
-		}
-	}
+	$kits = is_numeric( $_REQUEST['new_kit_count'] ?? null ) ? (float)$_REQUEST['new_kit_count'] : 0;
+	$done = $gContent->adjustKitCount( (int)( $_REQUEST['xref_id'] ?? 0 ), $kits );
 	if( LibertyInlineSave::wants() ) {
-		if( $kitSaved ) {
-			LibertyInlineSave::reply( true, (string)$newKitCount );
-		}
-		LibertyInlineSave::reply( false, null, false, KernelTools::tra( 'Enter a kit count of 1 or more.' ) );
+		LibertyInlineSave::reply( $done, $done ? (string)$kits : null, false, $done ? '' : (string)( reset( $gContent->mErrors ) ?: '' ) );
 	}
-	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+	header( 'Location: '.$gContent->getEditUrl() );
 	die;
 
 } elseif( !empty( $_REQUEST['fConvertToRequisition'] ) && $gContent->isValid() ) {
-	// PBLD -> REQN: a delivered prebuild becomes a requisition. Only
-	// changes the reference xref's item/xkey (RQ number replaces the prebuild name) —
-	// user_id is deliberately left untouched (stock-total implications not yet worked out).
-	$rqNumber = trim( $_REQUEST['rq_number'] ?? '' );
-	if( $rqNumber !== '' && ( $gContent->mInfo['ref_type'] ?? '' ) === 'PBLD' ) {
-		$refRow = $gBitDb->getRow(
-			"SELECT `xref_id`, `xorder` FROM `".BIT_DB_PREFIX."liberty_xref`
-			 WHERE `content_id` = ? AND `item` = 'PBLD'",
-			[ $gContent->mContentId ]
-		);
-		if( $refRow ) {
-			$refHash = [
-				'xref_id'    => $refRow['xref_id'],
-				'content_id' => $gContent->mContentId,
-				'item'       => 'REQN',
-				'xkey'       => $rqNumber,
-				'xorder'     => (int)$refRow['xorder'],
-			];
-			$gContent->storeXref( $refHash );
-			$gBitDb->query(
-				"UPDATE `".BIT_DB_PREFIX."liberty_content` SET `title` = ? WHERE `content_id` = ?",
-				[ $rqNumber, $gContent->mContentId ]
-			);
-		}
-	}
-	header( 'Location: '.STOCK_PKG_URL.'edit_movement.php?content_id='.$gContent->mContentId );
+	$gContent->convertToRequisition( $_REQUEST['rq_number'] ?? '' );
+	header( 'Location: '.$gContent->getEditUrl() );
 	die;
 
 } elseif( !empty( $_REQUEST['delete'] ) ) {
@@ -314,42 +193,8 @@ $assemblyTabs = [];
 if( $gContent->isValid() ) {
 	$gContent->loadXrefInfo();
 	$gBitSmarty->assign( 'gXrefInfo', $gContent->mXrefInfo );
-
-	// One tab per real assembly on this movement — shows only that assembly's own BOM
-	// lines (matched by the shared entry_date stamped at explosion time), separate from
-	// the flat cross-assembly "Items" tab.
-	$asmGroup = $gContent->mXrefInfo->mGroups['assembly'] ?? null;
-	if( $asmGroup ) {
-		foreach( $asmGroup->mXrefs as $asmXref ) {
-			if( ( $asmXref['data'] ?? '' ) !== 'stockassembly' ) {
-				continue;
-			}
-			$entryDate = $asmXref['entry_date'] ?? null;
-			$bindVars  = [ $gContent->mContentId ];
-			$entrySql  = 'AND x.`entry_date` ';
-			if( $entryDate !== null ) {
-				$entrySql   .= '= ?';
-				$bindVars[]  = $entryDate;
-			} else {
-				$entrySql .= 'IS NULL';
-			}
-			$lines = $gBitDb->getAll(
-				"SELECT x.`xref_id`, x.`item`, x.`xref`, x.`xkey`, lc.`title` AS component_title
-				 FROM `".BIT_DB_PREFIX."liberty_xref` x
-				 LEFT JOIN `".BIT_DB_PREFIX."liberty_content` lc ON lc.`content_id` = x.`xref`
-				 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL') $entrySql
-				 ORDER BY x.`xorder`",
-				$bindVars
-			);
-			$assemblyTabs[] = [
-				'xref_id'    => (int)$asmXref['xref_id'],
-				'content_id' => (int)$asmXref['xref'],
-				'title'      => $asmXref['xkey_ext'],
-				'kit_count'  => $asmXref['xkey'],
-				'lines'      => $lines,
-			];
-		}
-	}
+	// One tab per real assembly on this movement, showing only that assembly's own lines (the flat Items tab has them all)
+	$assemblyTabs = $gContent->getAssemblyTabs();
 }
 $gBitSmarty->assign( 'assemblyTabs', $assemblyTabs );
 

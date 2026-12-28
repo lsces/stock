@@ -31,9 +31,10 @@ trait ComponentLines {
 	 * @param  string      $pQuantity     the quantity as typed; a number above 0
 	 * @param  string|null $pRefs         reference designators
 	 * @param  string|null $pNote         a note on the line
+	 * @param  int|null    $pEntryDate    the entry_date to stamp on the line, tying it to the kit it was made for (see StockMovement)
 	 * @return bool  false, with mErrors set, when the line was not stored
 	 */
-	public function addComponentLine( int $pComponentId, string $pItem, string $pQuantity, ?string $pRefs = null, ?string $pNote = null ): bool {
+	public function addComponentLine( int $pComponentId, string $pItem, string $pQuantity, ?string $pRefs = null, ?string $pNote = null, ?int $pEntryDate = null ): bool {
 		$item = strtoupper( trim( $pItem ) );
 		if( !isset( self::LINE_TYPES[$item] ) ) {
 			$item = 'SGL';
@@ -59,6 +60,9 @@ trait ComponentLines {
 			'xkey_ext'   => trim( (string)$pRefs ) ?: null,
 			'edit'       => trim( (string)$pNote ) ?: null,
 		];
+		if( $pEntryDate !== null ) {
+			$pHash['entry_date'] = $pEntryDate;
+		}
 		if( !$xref->store( $pHash ) ) {
 			$this->mErrors['line'] = KernelTools::tra( 'Failed to store BOM entry.' );
 			return false;

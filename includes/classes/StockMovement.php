@@ -493,6 +493,169 @@ class StockMovement extends LibertyContent {
 	}
 
 	/**
+	 * The live Assembly row (a kit, or a single component, on this movement) with the given id.
+	 *
+	 * @return array|null  xref_id, xref, xkey (kit count), xkey_ext (title), data (content type), xorder, entry_date (null when empty); null when not a live row of this movement
+	 */
+	public function getAssemblyRow( int $pXrefId ): ?array {
+		$row = $this->mDb->getRow(
+			"SELECT `xref_id`, `xref`, `xkey`, `xkey_ext`, `data`, `xorder`, `entry_date` FROM `".BIT_DB_PREFIX."liberty_xref`
+			 WHERE `xref_id` = ? AND `content_id` = ? AND `item` = 'ASSEMBLY' AND `end_date` IS NULL",
+			[ $pXrefId, $this->mContentId ]
+		);
+		if( !$row ) {
+			return null;
+		}
+		$row['entry_date'] = ( $row['entry_date'] ?? '' ) !== '' ? (int)$row['entry_date'] : null;
+		return $row;
+	}
+
+	/**
+	 * Put a kit (an assembly) or a single component on this movement, with the lines it needs: an assembly's bill of material is
+	 * exploded into lines, a component gets one SGL line. Every line carries the Assembly row's own entry_date, which is how
+	 * rescaleFromAssembly() and syncComponentQuantity() tell one kit's lines from another's later.
+	 *
+	 * @param  int   $pTargetId  content_id of a stockassembly or stockcomponent
+	 * @param  float $pKits      kit count, or quantity for a component; anything not above 0 counts as 1
+	 * @return bool  false when the target is neither, or the row was not stored
+	 */
+	public function addAssembly( int $pTargetId, float $pKits ): bool {
+		$kits   = $pKits > 0 ? $pKits : 1;
+		$target = $this->mDb->getRow(
+			"SELECT `content_type_guid`, `title` FROM `".BIT_DB_PREFIX."liberty_content`
+			 WHERE `content_id` = ? AND `content_type_guid` IN ('stockassembly','stockcomponent')",
+			[ $pTargetId ]
+		);
+		if( !$target ) {
+			return false;
+		}
+		$hash = [
+			'content_id' => $this->mContentId,
+			'item'       => 'ASSEMBLY',
+			'xref'       => $pTargetId,
+			'xkey'       => (string)$kits,
+			'xkey_ext'   => $target['title'],
+			'edit'       => $target['content_type_guid'],
+			'fAddXref'   => 1,
+		];
+		if( !$this->storeXref( $hash ) ) {
+			return false;
+		}
+		$entryDate = $this->mDb->getOne( "SELECT `entry_date` FROM `".BIT_DB_PREFIX."liberty_xref` WHERE `xref_id` = ?", [ (int)$hash['xref_id'] ] );
+		$entryDate = ( $entryDate ?? '' ) !== '' ? (int)$entryDate : null;
+		if( $target['content_type_guid'] === 'stockassembly' ) {
+			$this->explodeFromAssembly( $pTargetId, $kits, $entryDate );
+			return true;
+		}
+		return $this->addComponentLine( $pTargetId, 'SGL', (string)$kits, null, null, $entryDate );
+	}
+
+	/**
+	 * Change a kit's count: the component lines are rescaled and the Assembly row is stored as a new version (the old count stays
+	 * archived). The new row keeps its predecessor's entry_date, empty or not: a store would stamp today on it otherwise, and the
+	 * next change would find no lines to rescale and add them again.
+	 *
+	 * @param  int   $pXrefId  the live Assembly row
+	 * @param  float $pKits    the new count, 1 or more
+	 * @return bool  false, with mErrors set, when the count is below 1, the row is gone or the version was not stored; true also when the count is unchanged
+	 */
+	public function adjustKitCount( int $pXrefId, float $pKits ): bool {
+		if( $pKits < 1 ) {
+			$this->mErrors['assembly'] = KernelTools::tra( 'Enter a kit count of 1 or more.' );
+			return false;
+		}
+		$row = $this->getAssemblyRow( $pXrefId );
+		if( !$row ) {
+			$this->mErrors['assembly'] = KernelTools::tra( 'That kit is no longer on this movement.' );
+			return false;
+		}
+		if( abs( $pKits - (float)$row['xkey'] ) <= 0.0001 ) {
+			return true;
+		}
+		if( ( $row['data'] ?? '' ) === 'stockcomponent' ) {
+			$this->syncComponentQuantity( (int)$row['xref'], $pKits, $row['entry_date'] );
+		} else {
+			$this->rescaleFromAssembly( (int)$row['xref'], $pKits, $row['entry_date'] );
+		}
+		// every field is passed so verify() can identify the item on the update path; xorder too, or it is zeroed
+		$hash = [
+			'xref_id'    => $pXrefId,
+			'content_id' => $this->mContentId,
+			'item'       => 'ASSEMBLY',
+			'xref'       => (int)$row['xref'],
+			'xkey'       => (string)$pKits,
+			'xkey_ext'   => (string)$row['xkey_ext'],
+			'edit'       => (string)$row['data'],
+			'xorder'     => (int)$row['xorder'],
+			'entry_date' => $row['entry_date'],
+		];
+		return $this->storeXref( $hash );
+	}
+
+	/**
+	 * A delivered prebuild becomes a requisition: the reference row changes from PBLD to REQN, the RQ number replacing the
+	 * prebuild's name (also the title). The person who built it is left as it is; the stock-total effect of a change of owner is not worked out.
+	 *
+	 * @return bool  false when this is not a prebuild or there is no RQ number
+	 */
+	public function convertToRequisition( string $pRqNumber ): bool {
+		$rq = trim( $pRqNumber );
+		if( $rq === '' || ( $this->mInfo['ref_type'] ?? '' ) !== 'PBLD' ) {
+			return false;
+		}
+		$ref = $this->mDb->getRow(
+			"SELECT `xref_id`, `xorder` FROM `".BIT_DB_PREFIX."liberty_xref` WHERE `content_id` = ? AND `item` = 'PBLD'",
+			[ $this->mContentId ]
+		);
+		if( !$ref ) {
+			return false;
+		}
+		$hash = [ 'xref_id' => $ref['xref_id'], 'content_id' => $this->mContentId, 'item' => 'REQN', 'xkey' => $rq, 'xorder' => (int)$ref['xorder'] ];
+		$this->storeXref( $hash );
+		$this->mDb->query( "UPDATE `".BIT_DB_PREFIX."liberty_content` SET `title` = ? WHERE `content_id` = ?", [ $rq, $this->mContentId ] );
+		return true;
+	}
+
+	/**
+	 * One entry per real assembly on this movement (not a standalone component), each with only the lines made for it, matched by the
+	 * Assembly row's entry_date. Needs loadXrefInfo() done first.
+	 *
+	 * @return array  list of [ xref_id, content_id, title, kit_count, lines ]
+	 */
+	public function getAssemblyTabs(): array {
+		$tabs = [];
+		foreach( $this->mXrefInfo->mGroups['assembly']->mXrefs ?? [] as $asm ) {
+			if( ( $asm['data'] ?? '' ) !== 'stockassembly' ) {
+				continue;
+			}
+			$entryDate = $asm['entry_date'] ?? null;
+			$bindVars  = [ $this->mContentId ];
+			$entrySql  = 'AND x.`entry_date` ';
+			if( $entryDate !== null ) {
+				$entrySql  .= '= ?';
+				$bindVars[] = $entryDate;
+			} else {
+				$entrySql .= 'IS NULL';
+			}
+			$tabs[] = [
+				'xref_id'    => (int)$asm['xref_id'],
+				'content_id' => (int)$asm['xref'],
+				'title'      => $asm['xkey_ext'],
+				'kit_count'  => $asm['xkey'],
+				'lines'      => $this->mDb->getAll(
+					"SELECT x.`xref_id`, x.`item`, x.`xref`, x.`xkey`, lc.`title` AS component_title
+					 FROM `".BIT_DB_PREFIX."liberty_xref` x
+					 LEFT JOIN `".BIT_DB_PREFIX."liberty_content` lc ON lc.`content_id` = x.`xref`
+					 WHERE x.`content_id` = ? AND x.`item` IN ('SGL','PRT','SHT','VOL') $entrySql
+					 ORDER BY x.`xorder`",
+					$bindVars
+				),
+			];
+		}
+		return $tabs;
+	}
+
+	/**
 	 * Take a kit off this movement: its Assembly row, with every earlier version of the kit count, and the component lines that were
 	 * made for it, so the components go back into stock. Lines are the quantity rows with the same entry_date as the Assembly row
 	 * (an empty one on older movements, found then by the kit's own components). Refused when another kit on the movement has the
@@ -503,11 +666,7 @@ class StockMovement extends LibertyContent {
 	 */
 	public function removeAssembly( int $pXrefId ): bool {
 		$X   = BIT_DB_PREFIX;
-		$row = $this->mDb->getRow(
-			"SELECT `xref_id`, `xref`, `data`, `entry_date` FROM `{$X}liberty_xref`
-			 WHERE `xref_id` = ? AND `content_id` = ? AND `item` = 'ASSEMBLY' AND `end_date` IS NULL",
-			[ $pXrefId, $this->mContentId ]
-		);
+		$row = $this->getAssemblyRow( $pXrefId );
 		if( !$row ) {
 			$this->mErrors['assembly'] = KernelTools::tra( 'That kit is no longer on this movement.' );
 			return false;
