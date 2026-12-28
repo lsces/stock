@@ -40,7 +40,14 @@ if( !empty( $_REQUEST['cancel'] ) ) {
 	}
 }
 
+if( !empty( $_REQUEST['save_order'] ) && !empty( $_REQUEST['headings'] ) && is_array( $_REQUEST['headings'] ) ) {
+	foreach( $_REQUEST['headings'] as $group => $text ) {
+		$gContent->setHeading( (int)$group, (string)$text );
+	}
+}
+
 $gContent->loadXrefInfo();
 $gBitSmarty->assign( 'gXrefInfo', $gContent->mXrefInfo );
+$gBitSmarty->assign( 'headings', $gContent->getHeadings() );
 
 $gBitSystem->display( 'bitpackage:stock/component_order.tpl', KernelTools::tra('Parts List').': '.$gContent->getTitle(), [ 'display_mode' => 'display' ] );

@@ -24,4 +24,5 @@ if( !$gContent->isValid() ) {
 $gContent->loadXrefInfo();
 $gBitSmarty->assign( 'gXrefInfo', $gContent->mXrefInfo );
 
+$gBitSmarty->assign( 'headings', $gContent->getHeadings() );
 $gBitSystem->display( 'bitpackage:stock/print_bom.tpl', $gContent->getTitle().' — '.KernelTools::tra('Parts List'), [ 'display_mode' => 'display' ] );

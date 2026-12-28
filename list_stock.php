@@ -284,6 +284,21 @@ $gBitSmarty->assign( 'assemblyListJson',    $assemblyListJson );
 $gBitSmarty->assign( 'assemblyContentId',   $assemblyContentId );
 $gBitSmarty->assign( 'assemblyTitle',       $assemblyTitle );
 $gBitSmarty->assign( 'find',               $find );
+$bomHeadings = [];
+if( $assemblyContentId ) {
+	// the headings over the kit's parts list, by group; a group without one prints as "Group N"
+	foreach( $gBitDb->getAll(
+		"SELECT x.`xorder`, x.`xkey` FROM `".BIT_DB_PREFIX."liberty_xref` x
+		 WHERE x.`content_id` = ? AND x.`item` = 'HEAD' AND ".LibertyXref::currentSql( 'x' )." ORDER BY x.`xorder`, x.`xref_id`",
+		[ $assemblyContentId ]
+	) as $headRow ) {
+		$headGroup = (int)floor( (int)$headRow['xorder'] / 1000 );
+		if( !isset( $bomHeadings[$headGroup] ) && trim( (string)$headRow['xkey'] ) !== '' ) {
+			$bomHeadings[$headGroup] = trim( $headRow['xkey'] );
+		}
+	}
+}
+$gBitSmarty->assign( 'bomHeadings',         $bomHeadings );
 $gBitSmarty->assign( 'showBom',            (bool)$assemblyContentId );
 $gBitSmarty->assign( 'showShortages',      $showShortages );
 $gBitSmarty->assign( 'kitCount',           $kitCount );

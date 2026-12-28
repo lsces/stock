@@ -139,6 +139,59 @@ class StockAssembly extends StockBase {
 	}
 
 	/**
+	 * The headings over this assembly's parts list, keyed by group number (the thousands of the order number); a group without one
+	 * is shown as "Group N". Read from the database, so it works whether or not the xref info is loaded.
+	 *
+	 * @return array  group number => heading text
+	 */
+	public function getHeadings(): array {
+		$ret = [];
+		foreach( $this->mDb->getAll(
+			"SELECT x.`xorder`, x.`xkey` FROM `".BIT_DB_PREFIX."liberty_xref` x
+			 WHERE x.`content_id` = ? AND x.`item` = 'HEAD' AND ".LibertyXref::currentSql( 'x' )." ORDER BY x.`xorder`, x.`xref_id`",
+			[ $this->mContentId ]
+		) as $row ) {
+			$group = (int)floor( (int)$row['xorder'] / 1000 );
+			if( !isset( $ret[$group] ) && trim( (string)$row['xkey'] ) !== '' ) {
+				$ret[$group] = trim( $row['xkey'] );
+			}
+		}
+		return $ret;
+	}
+
+	/**
+	 * Set, change or clear the heading over one group of the parts list: a HEAD row at xorder group x 1000.
+	 *
+	 * @param  int    $pGroup  the group number
+	 * @param  string $pText   the heading; empty removes it
+	 * @return bool  false, with mErrors set, when it was not stored
+	 */
+	public function setHeading( int $pGroup, string $pText ): bool {
+		$text = trim( $pText );
+		$low  = $pGroup * 1000;
+		$rows = $this->mDb->getCol(
+			"SELECT x.`xref_id` FROM `".BIT_DB_PREFIX."liberty_xref` x
+			 WHERE x.`content_id` = ? AND x.`item` = 'HEAD' AND x.`xorder` >= ? AND x.`xorder` < ? AND ".LibertyXref::currentSql( 'x' )." ORDER BY x.`xorder`, x.`xref_id`",
+			[ $this->mContentId, $low, $low + 1000 ]
+		);
+		$existing = array_shift( $rows );
+		if( $text === '' ) {
+			// none wanted: take away the one shown and any extra
+			foreach( array_merge( $existing ? [ $existing ] : [], $rows ) as $id ) {
+				$hash = [ 'xref_id' => (int)$id, 'content_id' => $this->mContentId, 'item' => 'HEAD', 'expunge' => 3 ];
+				$this->stepXref( $hash );
+			}
+			return true;
+		}
+		if( $existing ) {
+			$hash = [ 'xref_id' => (int)$existing, 'content_id' => $this->mContentId, 'item' => 'HEAD', 'xkey' => $text, 'xorder' => $low ];
+		} else {
+			$hash = [ 'content_id' => $this->mContentId, 'item' => 'HEAD', 'xkey' => $text, 'xorder' => $low, 'fAddXref' => 1 ];
+		}
+		return $this->storeXref( $hash );
+	}
+
+	/**
 	 * @param  array $pLookupHash       Must contain 'content_id'.
 	 * @param  bool  $pLoadFromCache    Whether to use LibertyContent's object cache.
 	 * @return static|null              Loaded object, or null if not found.

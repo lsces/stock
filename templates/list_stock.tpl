@@ -78,7 +78,7 @@
 				{foreach from=$stockList item=comp}
 					{if $showBom && !$showShortages && $comp.bom_group !== $lastBomGroup}
 					<tr class="active">
-						<th colspan="10">{tr}Group{/tr} {$comp.bom_group}</th>
+						<th colspan="10">{if isset($bomHeadings[$comp.bom_group])}{$bomHeadings[$comp.bom_group]|escape}{else}{tr}Group{/tr} {$comp.bom_group}{/if}</th>
 					</tr>
 					{assign var=lastBomGroup value=$comp.bom_group}
 					{/if}

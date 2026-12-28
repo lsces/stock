@@ -115,6 +115,14 @@ quantity lines — same matching mechanism as above. These tabs are read-only: t
 Assembly tab is the only control. Standalone components (`data='stockcomponent'`)
 stay on the main "Assembly" tab, not split into their own tab.
 
+**Group headings**: a heading over a group of an assembly's parts list is a `HEAD` row (`stockassembly`, `x_group='quantity'`, `multiple=1`,
+template `head`) at `xorder` = group x 1000 with the text in `xkey`. It lives in the quantity group so it sorts in with the lines
+(`StockAssembly::loadXrefInfo()` orders by `xorder`, then item, and `HEAD` comes before the quantity types); every query that sums or
+copies lines filters on `SGL/PRT/SHT/VOL`, so a heading is never counted or exploded onto a movement. `StockAssembly::getHeadings()` and
+`setHeading()` read and write them; `component_order.php` saves the order numbers and headings together, and `print_bom.tpl`,
+`component_order.tpl` and `list_stock` show the text, or "Group N" when there is none. Templates that loop over the quantity rows
+skip `HEAD` (the order and print pages) or render it as a heading row (`xref/stockassembly/view_head_item.tpl`).
+
 **Kit count, versioned**: because `ASSEMBLY` is versioned, a count change (`fAdjustAssembly`) stores a new row and
 archives the old one (`end_date`). The new row must keep the old row's `entry_date`, null included, or its component
 lines are no longer found; `LibertyXref::store()` honours a given `entry_date` for exactly this. `fRemoveAssembly`

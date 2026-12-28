@@ -80,7 +80,11 @@ The kit's parts list is the list of components and the quantity of each that go 
   *Component, Order, Quantity, Size (SGL/PRT/SHT/VOL), Ref designators*. The page reports how many
   lines were loaded and how many skipped.
 - **Order:** the Order number sets the line's position and group. The thousands digit is the group
-  (so `1005` is group 1, position 5), and groups show as headings on the printed list.
+  (so `1005` is group 1, position 5).
+- **Group headings:** on the **Component Order** page each group has a **Heading** box next to its group number. Type a
+  name for the group (*Power*, *Connectors*) and press Save: the heading shows above the group on the kit's parts tab, the
+  printed list and the stock list for that kit. A group with no heading shows as *Group 1*, and an emptied box removes the
+  heading. A heading belongs to the group number, not to the lines in it.
 - **Printing:** the **Print Parts List** icon on the kit's page opens a print-friendly list:
   position, component, description, quantity and reference designators. The print dialog opens
   automatically.

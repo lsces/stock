@@ -22,11 +22,12 @@
 			{assign var=lastGroup value=-1}
 			{if $gXrefInfo->mGroups.quantity && $gXrefInfo->mGroups.quantity->mXrefs}
 				{foreach from=$gXrefInfo->mGroups.quantity->mXrefs item=row}
+					{if $row.item ne 'HEAD'}
 					{math equation="floor(x/1000)" x=$row.xorder|default:0 assign=thisGroup}
 					{math equation="x % 1000"       x=$row.xorder|default:0 assign=posInGroup}
 					{if $thisGroup != $lastGroup}
 					<tr class="active">
-						<th colspan="5">{tr}Group{/tr} {$thisGroup}</th>
+						<th colspan="5">{if $headings.$thisGroup|default:'' ne ''}{$headings.$thisGroup|escape}{else}{tr}Group{/tr} {$thisGroup}{/if}</th>
 					</tr>
 					{assign var=lastGroup value=$thisGroup}
 					{/if}
@@ -46,6 +47,7 @@
 						</td>
 						<td>{$row.xkey_ext|escape}</td>
 					</tr>
+				{/if}
 				{/foreach}
 			{else}
 				<tr class="norecords"><td colspan="5">{tr}No parts list found.{/tr}</td></tr>
