@@ -23,7 +23,8 @@
 					<td>{$line.xkey|escape}</td>
 					{if $allow_edit|default:false && $gBitUser->hasPermission('p_stock_admin')}
 					<td>
-						<span class="actionicon">
+						{include file="bitpackage:liberty/xref/inline_script.tpl"}
+						<span class="actionicon" data-inline-actions="1">
 							{smartlink ititle="Edit" ipackage="liberty" ifile="edit_xref.php" biticon="edit" content_id=$gContent->mInfo.content_id xref_id=$line.xref_id}
 							{smartlink ititle="Remove" ipackage="liberty" ifile="edit_xref.php" biticon="user-trash" content_id=$gContent->mInfo.content_id xref_id=$line.xref_id expunge=1}
 						</span>
